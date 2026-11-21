@@ -1,0 +1,334 @@
+# Comprehensive Mobile UI Plan (`kelalshop_mobile`)
+
+This document is the **Master UI Design Plan** for the Flutter mobile version of **Kelalshop**. It details the complete visual aesthetics, exact color tokens, typography scale, spacing/radii, micro-animations, and screen-by-screen UI architectures.
+
+---
+
+## 1. Master Visual Design System (Tokens & Rules)
+
+### A. Color Palette Specifications
+
+```dart
+import 'package:flutter/material.dart';
+
+class AppColors {
+  // ── 1. Primary Navy Palette (Brand Authority & Elegance) ──
+  static const Color navy950 = Color(0xFF0F1221); // Darkest background & text accents
+  static const Color navy900 = Color(0xFF1A1F36); // Primary brand color, headers, primary buttons
+  static const Color navy800 = Color(0xFF252C5E); // Deep cards & hero gradient start
+  static const Color navy700 = Color(0xFF2D3470); // Active navigation elements
+  static const Color navy600 = Color(0xFF364086); // Icons & secondary accents
+  static const Color navy200 = Color(0xFFBCC4E2); // Subtle borders
+  static const Color navy100 = Color(0xFFDDE1F0); // Ambient background blob
+  static const Color navy50  = Color(0xFFF0F2F9); // Very light navy container
+
+  // ── 2. Accent Amber Palette (High-Energy Ethiopian Marketplace) ──
+  static const Color amber900 = Color(0xFF78350F); // Deep amber text
+  static const Color amber800 = Color(0xFF92400E); // Tag label text
+  static const Color amber700 = Color(0xFFB45309); // Highlighted links & ratings
+  static const Color amber600 = Color(0xFFD97706); // Product Price text (bold contrast)
+  static const Color amber500 = Color(0xFFF59E0B); // Primary CTA Button & Logo Accent
+  static const Color amber400 = Color(0xFFFBBF24); // Hover, active glow & badges
+  static const Color amber100 = Color(0xFFFEF3C7); // Light badge fill & ambient blob
+  static const Color amber50  = Color(0xFFFFFBEB); // Selected tab/card background
+
+  // ── 3. Neutral Slate Palette (Content Cleanliness) ──
+  static const Color slate900 = Color(0xFF0F172A); // Headings & primary typography
+  static const Color slate700 = Color(0xFF334155); // Body copy & form labels
+  static const Color slate500 = Color(0xFF64748B); // Muted text & secondary icons
+  static const Color slate400 = Color(0xFF94A3B8); // Placeholder text & dividers
+  static const Color slate200 = Color(0xFFE2E8F0); // Card borders & list dividers
+  static const Color slate100 = Color(0xFFF1F5F9); // Light pill background & skeletons
+  static const Color slate50  = Color(0xFFF8FAFC); // App scaffold background (Clean off-white)
+
+  // ── 4. Semantic Status Colors ──
+  static const Color successGreen   = Color(0xFF10B981); // In-Stock, Verified, Delivered
+  static const Color successGreenBg = Color(0xFFECFDF5); // Verified pill background
+  static const Color errorRed       = Color(0xFFEF4444); // Flash sale, Discount, Out-of-Stock
+  static const Color errorRedBg     = Color(0xFFFEF2F2); // Discount badge background
+  static const Color infoBlue       = Color(0xFF3B82F6); // Order Accepted
+  static const Color infoBlueBg     = Color(0xFFEFF6FF); // Info pill background
+  static const Color indigoShipped  = Color(0xFF6366F1); // Order Shipped
+  static const Color indigoShippedBg = Color(0xFFEEF2FF);
+}
+```
+
+### B. Typography Scale (`GoogleFonts.inter`)
+
+| Style Name | Font Size | Weight | Line Height | Tracking | Color | Usage |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `displayLarge` | 28px | `w800` | 1.2 | -0.5 | `AppColors.navy900` | Brand headings, Auth titles |
+| `headlineMedium`| 22px | `w700` | 1.3 | -0.3 | `AppColors.navy900` | Screen titles & Product price |
+| `titleLarge` | 18px | `w700` | 1.3 | -0.2 | `AppColors.navy900` | Section headers |
+| `titleMedium` | 15px | `w600` | 1.35| 0.0 | `AppColors.navy900` | Card titles & Button text |
+| `bodyLarge` | 14px | `w500` | 1.45| 0.0 | `AppColors.slate700` | Form labels & specs |
+| `bodyMedium` | 13px | `w400` | 1.5 | 0.0 | `AppColors.slate600` | Product descriptions |
+| `caption` | 11px | `w500` | 1.3 | +0.2 | `AppColors.slate500` | Importer subtext, dates |
+| `badgeText` | 10px | `w700` | 1.0 | +0.4 | White / Semantic | Pills & Discount chips |
+
+### C. Radii, Spacing & Elevation Guidelines
+- **Grid System**: Standard 8pt increments (`8, 12, 16, 20, 24, 32`).
+- **Corner Radii**:
+  - Buttons & Inputs: `BorderRadius.circular(12)`
+  - Cards & Product Containers: `BorderRadius.circular(16)`
+  - Big Auth Cards & Hero Banners: `BorderRadius.circular(24)` or `28`
+  - Badges, Pills & Search Bar: `BorderRadius.circular(999)` (Full Stadium)
+- **Shadows**:
+  - `cardShadow`: `BoxShadow(color: Color(0x0A1A1F36), blurRadius: 10, offset: Offset(0, 4))`
+  - `glowAmber`: `BoxShadow(color: Color(0x33F59E0B), blurRadius: 16, offset: Offset(0, 4))`
+  - `floatingNavShadow`: `BoxShadow(color: Color(0x0F1A1F36), blurRadius: 20, offset: Offset(0, -4))`
+
+---
+
+## 2. Screen-by-Screen UI Architecture
+
+---
+
+### Screen 1: Home Screen (`lib/screens/home_screen.dart`)
+
+```
+┌────────────────────────────────────────────────────────┐
+│  [KelalShop Logo]              [Favorite ♡] [Notif 🔔] │ ← Top AppBar (White, height: 56)
+├────────────────────────────────────────────────────────┤
+│  🔍 [ Search products, importers, or brands... ]       │ ← Search Pill (Amber border, #FFF)
+├────────────────────────────────────────────────────────┤
+│  ┌──────────────────────────────────────────────────┐  │
+│  │ ⚡ GLOBAL IMPORT MADE EASY                        │  │
+│  │ Shop the world. Pay locally.                     │  │ ← Hero Banner Carousel
+│  │ [ Discover Products → ]                          │  │   (Amber gradient, height: 180)
+│  └──────────────────────────────────────────────────┘  │
+│         ● ○ ○                                          │ ← Indicator dots
+├────────────────────────────────────────────────────────┤
+│  Shop by Category                       [View All →]   │
+│  [💻 Elec] [👗 Fash] [🏠 Home] [🍼 Baby] [🚗 Auto]     │ ← Horizontal Category Strip (52px)
+├────────────────────────────────────────────────────────┤
+│  🔥 Flash Deals  [ 04 : 28 : 15 ]                      │ ← Flash Sale Header (Red clock)
+│  ┌──────────────┐ ┌──────────────┐                     │
+│  │ -25% OFF     │ │ -30% OFF     │                     │ ← Flash Horizontal Strip
+│  │ [Image]      │ │ [Image]      │                     │
+│  │ ETB 1,850    │ │ ETB 3,200    │                     │
+│  └──────────────┘ └──────────────┘                     │
+├────────────────────────────────────────────────────────┤
+│  Trending Products                                     │
+│  ┌──────────────────┐  ┌──────────────────┐            │
+│  │ [Product Image]  │  │ [Product Image]  │            │
+│  │ Seller [✓]       │  │ Seller [✓]       │            │ ← 2-Column Product Grid
+│  │ 2-line title...  │  │ 2-line title...  │            │   (Aspect ratio: 0.68)
+│  │ ETB 2,450   [+]  │  │ ETB 8,900   [+]  │            │
+│  └──────────────────┘  └──────────────────┘            │
+└────────────────────────────────────────────────────────┘
+```
+
+#### Key UI Elements:
+- **Logo**: `Kelal` in Navy 900 + `Shop` in Amber 500 (`w800`, 22px).
+- **Search Pill**: 48px height, `Border.all(color: AppColors.amber500, width: 1.5)`, Amber search icon, slate placeholder.
+- **Hero Carousel**: 180px height, gradient card (`from: #FFFBEB to: #FEF3C7`), 20px padding, page dots indicator.
+- **Category Tiles**: 52x52px container, white background, `Radius: 16`, 1px border, high-res emoji/vector icon, label below.
+- **Product Card (`product_card.dart`)**:
+  - Image: 1:1 AspectRatio with top 15px radius.
+  - Seller tag: Importer name + green verified badge icon.
+  - Title: Max 2 lines with `TextOverflow.ellipsis`.
+  - Price: `ETB X,XXX` in Amber 600 bold + quick add-to-cart circle button.
+
+---
+
+### Screen 2: Product Detail Screen (`lib/screens/product_detail_screen.dart`)
+
+```
+┌────────────────────────────────────────────────────────┐
+│  [ ← Back ]                     [ ♡ Like ] [ ↗ Share ] │ ← Transparent App Bar
+├────────────────────────────────────────────────────────┤
+│                                                        │
+│               [ Product Image Gallery ]                │ ← Full-width Gallery (Height: 320)
+│                      [ 1 / 4 ]                         │
+│                                                        │
+├────────────────────────────────────────────────────────┤
+│  [ In Stock ✓ ]                                        │ ← Stock badge (Emerald green pill)
+│  Sony WH-1000XM5 Wireless Noise Canceling Headphones   │ ← Title (19px, w700, Navy 900)
+│                                                        │
+│  ETB 34,500   [ ETB 39,000 ]   [ -12% Flash Sale ]     │ ← Price Block (Amber 600, Strikethrough)
+├────────────────────────────────────────────────────────┤
+│  Description                                           │
+│  Industry leading noise canceling with two processors  │ ← Expandable Description
+│  and 8 microphones... [Read more]                      │
+├────────────────────────────────────────────────────────┤
+│  Specifications                                        │
+│  ┌─────────────────────────┬─────────────────────────┐ │
+│  │ Brand: Sony             │ Battery: 30 Hours       │ │ ← Key-Value Specifications Grid
+│  │ Connection: Bluetooth   │ Origin: Imported USA    │ │   (Slate 50 background box)
+│  └─────────────────────────┴─────────────────────────┘ │
+├────────────────────────────────────────────────────────┤
+│  Imported By                                           │
+│  ┌───────────────────────────────────────────────────┐ │
+│  │ (Avatar) Addis Tech Importers [✓ Verified]        │ │ ← Importer Trust Card
+│  │ ★ 4.9 (142 positive reviews)                      │ │   (Links to seller profile)
+│  └───────────────────────────────────────────────────┘ │
+├────────────────────────────────────────────────────────┤
+│  [ Add to Cart (Outlined) ]   [ Buy Now (Solid Amber) ]│ ← Sticky Bottom Action Bar
+└────────────────────────────────────────────────────────┘
+```
+
+#### Key UI Elements:
+- **Image Gallery**: 320px viewport, pinch-to-zoom, thumbnail indicator strip.
+- **Price Block**: 24px bold Amber 600, strikethrough original in Slate 400, red discount pill.
+- **Specs Box**: Rounded 16px container with `AppColors.slate50` fill and 1px border.
+- **Sticky Bottom Row**: 72px total height, white surface with top border, 2 equal-width 48px buttons.
+
+---
+
+### Screen 3: Cart Screen (`lib/screens/cart_screen.dart`)
+
+```
+┌────────────────────────────────────────────────────────┐
+│  My Cart (2 items)                                     │ ← App Bar Title (18px, w700)
+├────────────────────────────────────────────────────────┤
+│  ┌──────────────────────────────────────────────────┐  │
+│  │ [Thumb]  Lenovo ThinkPad Wireless Mouse          │  │
+│  │ 70x70    by Bole Importers                       │  │ ← Cart Item Card (White, Radius 16)
+│  │          ETB 2,450               [ -  1  + ] [🗑]│  │   (Quantity stepper + delete)
+│  └──────────────────────────────────────────────────┘  │
+│  ┌──────────────────────────────────────────────────┐  │
+│  │ [Thumb]  Anker 65W GaN Fast Charger              │  │
+│  │ 70x70    by Addis Tech                           │  │
+│  │          ETB 3,200               [ -  2  + ] [🗑]│  │
+│  └──────────────────────────────────────────────────┘  │
+├────────────────────────────────────────────────────────┤
+│  ┌──────────────────────────────────────────────────┐  │
+│  │ Order Summary                                    │  │
+│  │ Subtotal                               ETB 8,850 │  │ ← Summary Card (White, Radius 16)
+│  │ Estimated Delivery (Addis Ababa)         ETB 250 │  │
+│  │ ──────────────────────────────────────────────── │  │
+│  │ Total Amount                           ETB 9,100 │  │
+│  └──────────────────────────────────────────────────┘  │
+├────────────────────────────────────────────────────────┤
+│  [ Proceed to Checkout · ETB 9,100 ]                   │ ← Sticky Full-Width CTA
+└────────────────────────────────────────────────────────┘
+```
+
+#### Key UI Elements:
+- **Cart Card**: 70x70px rounded thumbnail (`Radius: 12`), stepper buttons with subtle border.
+- **Order Summary**: Clean financial breakdown with bold Amber grand total.
+- **Sticky CTA**: 52px height, full-width Amber 500 button with Navy 950 text.
+
+---
+
+### Screen 4: Checkout Screen (`lib/screens/checkout_screen.dart`)
+
+```
+┌────────────────────────────────────────────────────────┐
+│  Checkout                                              │ ← App Bar
+├────────────────────────────────────────────────────────┤
+│  Delivery Information                       [Change]   │
+│  ┌──────────────────────────────────────────────────┐  │
+│  │ 📍 Abebe Kebede · +251 911 234 567               │  │ ← Address Card
+│  │ Bole Subcity, House #402, Addis Ababa            │  │
+│  └──────────────────────────────────────────────────┘  │
+├────────────────────────────────────────────────────────┤
+│  Payment Method                                        │
+│  ┌──────────────────────────────────────────────────┐  │
+│  │ 🤝 Direct Payment on Delivery (Cash or Telebirr) │  │ ← Payment Badge
+│  │ Pay the importer directly upon receiving item.   │  │   (Amber border highlight)
+│  └──────────────────────────────────────────────────┘  │
+├────────────────────────────────────────────────────────┤
+│  Delivery Notes                                        │
+│  [ "Call me before delivery at the gate..." ]          │ ← Notes Input
+├────────────────────────────────────────────────────────┤
+│  [ Place Order (Direct Payment) · ETB 9,100 ]          │ ← Final CTA (Amber 500)
+└────────────────────────────────────────────────────────┘
+```
+
+---
+
+### Screen 5: Order History Screen (`lib/screens/order_history_screen.dart`)
+
+```
+┌────────────────────────────────────────────────────────┐
+│  My Orders                                             │ ← App Bar
+│  [All Orders]  [Processing]  [Shipped]  [Delivered]    │ ← Status Filter Tabs
+├────────────────────────────────────────────────────────┤
+│  ┌──────────────────────────────────────────────────┐  │
+│  │ Order #ORD-9821                 [ Processing ⏳ ]│  │ ← Status Badge (Amber)
+│  │ Placed on Sep 6, 2026                            │  │
+│  │ ┌───────┐ Lenovo ThinkPad Mouse                  │  │
+│  │ │ Image │ Qty: 1 · ETB 2,450                     │  │
+│  │ └───────┘ Importer: Bole Importers               │  │
+│  │ ──────────────────────────────────────────────── │  │
+│  │ Total: ETB 2,700             [ Cancel Order ]    │  │
+│  └──────────────────────────────────────────────────┘  │
+│  ┌──────────────────────────────────────────────────┐  │
+│  │ Order #ORD-8410                  [ Shipped 🚚 ]  │  │ ← Status Badge (Indigo)
+│  │ Total: ETB 34,500            [ Confirm Delivery ]│  │
+│  └──────────────────────────────────────────────────┘  │
+└────────────────────────────────────────────────────────┘
+```
+
+#### Order Status Badges Color Matrix:
+- `Pending / Processing`: Amber fill (`#FEF3C7`), text Amber 800 (`#92400E`)
+- `Accepted`: Blue fill (`#EFF6FF`), text Blue 700 (`#1D4ED8`)
+- `Shipped`: Indigo fill (`#EEF2FF`), text Indigo 700 (`#4338CA`)
+- `Delivered`: Green fill (`#ECFDF5`), text Green 700 (`#047857`)
+- `Cancelled`: Red fill (`#FEF2F2`), text Red 700 (`#B91C1C`)
+
+---
+
+### Screen 6: User Profile & Importer Hub (`lib/screens/profile_screen.dart`)
+
+```
+┌────────────────────────────────────────────────────────┐
+│  Profile & Settings                                    │ ← App Bar
+├────────────────────────────────────────────────────────┤
+│  ┌──────────────────────────────────────────────────┐  │
+│  │  ( Avatar )  Abebe Kebede                        │  │ ← User Header
+│  │    [📷]     abebe@example.com                    │  │   (Navy gradient card, #1A1F36)
+│  │              [ Verified Importer ⭐ 4.9 ]        │  │
+│  └──────────────────────────────────────────────────┘  │
+├────────────────────────────────────────────────────────┤
+│  Marketplace Activity                                  │
+│  ┌───────────────┐ ┌───────────────┐ ┌───────────────┐ │
+│  │      14       │ │       5       │ │      28       │ │ ← Metric Cards
+│  │  Total Orders │ │   Favorites   │ │    Reviews    │ │
+│  └───────────────┘ └───────────────┘ └───────────────┘ │
+├────────────────────────────────────────────────────────┤
+│  ⚙️ Account Settings                                 > │
+│  📍 Saved Delivery Addresses                         > │ ← Settings Menu List
+│  🏪 Seller Hub & Product Listings (If Shopper)       > │   (White surface, Radius 14)
+│  💬 AI Support Chat & FAQ                            > │
+│  🔒 Security & Password                              > │
+├────────────────────────────────────────────────────────┤
+│  [ Log Out ]                                           │ ← Red soft button
+└────────────────────────────────────────────────────────┘
+```
+
+---
+
+### Screen 7: Floating AI Support Chat Widget (`lib/widgets/floating_chat_btn.dart`)
+
+- **Trigger**: Floating Action Button in bottom-right corner, 56x56px circular, gradient Amber (`#F59E0B` to `#FBBF24`), chat bubble icon, subtle glow shadow.
+- **Modal Viewport**: Opens a 75% height `showModalBottomSheet` with rounded top corners (24px).
+- **Header**: Bot avatar with pulsing green online dot + "KelalShop AI Assistant".
+- **Message Bubbles**:
+  - User bubble: Navy 900 background (`#1A1F36`), white text, rounded 16px (bottom-right 4px).
+  - AI Assistant bubble: Slate 100 background (`#F1F5F9`), Slate 800 text (`#1E293B`), rounded 16px (bottom-left 4px).
+- **Prompt Suggestions Pills**: "How does delivery work?", "Can I pay in ETB?", "How to become a verified seller?".
+
+---
+
+### Screen 8: Authentication Suite (Login & Signup)
+
+- **Aesthetic**: Ambient colored gradient blur spheres behind a centered 440px white card with `Radius: 28`.
+- **Branding**: Big `KelalShop` heading with subtitle.
+- **Social Login**: White outlined Google button with authentic Google 4-color SVG.
+- **Role Selector**: Interactive side-by-side cards (`I want to buy` vs `I want to sell`) with Amber 500 active border.
+- **Password Strength**: Real-time 4-level colored bar (`Weak`, `Fair`, `Good`, `Strong`).
+- **OTP Screen**: 6-digit numeric input with monospace letter spacing (16px) and 60s resend timer.
+
+---
+
+## 3. Implementation Verification Checklist
+
+- [ ] All primary colors use `#1A1F36` (Navy) and `#F59E0B` (Amber).
+- [ ] Prices consistently use `AppColors.amber600` (`#D97706`) with ETB currency symbol.
+- [ ] Font family applied globally via `GoogleFonts.inter()`.
+- [ ] Cards have uniform `BorderRadius.circular(16)` with 1px `slate200` border.
+- [ ] Floating AI Chat button is present and accessible across the app.
+- [ ] Order status badges strictly match the 5 semantic status colors.

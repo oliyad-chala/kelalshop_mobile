@@ -1,0 +1,103 @@
+# Kelalshop Mobile App: Full Flutter Implementation Plan
+
+This implementation plan is based on the web architecture extracted from `kelalshop`. All credentials, Supabase schema, design tokens, and Dart models are confirmed.
+
+---
+
+## 1. Project Specifications & Credentials
+
+- **Framework**: Flutter (Dart ^3.13)
+- **Database / Backend**: Supabase
+  - **URL**: `https://ovsfbaqpvpizriuezjcv.supabase.co`
+  - **Anon Key**: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92c2ZiYXFwdnBpenJpdWV6amN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NDI0NjUsImV4cCI6MjA5MTIxODQ2NX0.TIsZJZYhRLJwEcngCUWuYOqcWY6_g0bK-ORQHGiv2-o`
+- **Primary Color**: Navy `#1A1F36`, Dark Navy `#0F1221`
+- **Accent Color**: Amber `#F59E0B`, Dark Amber `#D97706`
+- **Background**: Slate 50 `#F8FAFC`, Cards `#FFFFFF`
+- **Currency**: ETB (e.g. `ETB 1,250`)
+- **Checkout Model**: Direct Payment on Delivery (orders saved to `orders` table linked per seller).
+
+---
+
+## 2. File Structure to Build
+
+```
+c:\Users\fahme\Downloads\kelalshop_mobile\
+├── pubspec.yaml
+└── lib\
+    ├── main.dart
+    ├── constants\
+    │   ├── theme.dart          (Colors, typography, border radiuses, shadows)
+    │   └── app_constants.dart  (Supabase credentials, categories list)
+    ├── models\
+    │   ├── product_model.dart  (Product, images, seller attributes)
+    │   ├── category_model.dart (Category ID, name, slug, icon)
+    │   ├── cart_item_model.dart(Cart item with quantity)
+    │   ├── order_model.dart    (Order tracking & status)
+    │   └── user_model.dart     (User profile, role, trust score)
+    ├── services\
+    │   ├── supabase_service.dart (Product fetching, category queries, order placement)
+    │   └── auth_service.dart   (Supabase Auth signIn, signUp, session)
+    ├── providers\
+    │   ├── cart_provider.dart  (Cart state, count badge, total calculations)
+    │   └── auth_provider.dart  (Current user session state)
+    ├── widgets\
+    │   ├── product_card.dart   (2-column responsive product card with discount tag & add button)
+    │   ├── category_tile.dart  (Rounded icon tile)
+    │   ├── hero_carousel.dart  (Sliding banner)
+    │   └── status_badge.dart   (Order status badges)
+    └── screens\
+        ├── main_navigation_screen.dart (BottomNavigationBar: Home, Explore, Cart, Profile)
+        ├── home_screen.dart            (Hero carousel, categories, flash deals, trending grid)
+        ├── explore_screen.dart         (Search, category filter chips, grid)
+        ├── product_details_screen.dart (Image gallery, attributes table, seller card, sticky bottom bar)
+        ├── cart_screen.dart            (Cart list, quantity controls, total calculation)
+        ├── checkout_screen.dart        (Shipping info, summary, Place Order Direct Payment)
+        ├── order_history_screen.dart   (Orders list with real-time status badges)
+        └── auth_screen.dart            (Login & registration tabs)
+```
+
+---
+
+## 3. Step-by-Step Execution Plan
+
+### Step 1: Update `pubspec.yaml`
+Add dependencies:
+- `provider: ^6.1.2`
+- `cached_network_image: ^3.4.1`
+- `intl: ^0.19.0`
+- `google_fonts: ^6.2.1`
+- `shimmer: ^3.0.0`
+
+### Step 2: Implement Constants & Theme (`lib/constants/`)
+- Brand colors `#1A1F36`, `#F59E0B`, `#0F1221`, `#F8FAFC`.
+- `ThemeData` with Inter font, rounded card borders (`BorderRadius.circular(16)`), and elevation.
+
+### Step 3: Implement Data Models (`lib/models/`)
+- `ProductModel`, `CategoryModel`, `CartItemModel`, `OrderModel`, and `UserModel` using the exact JSON parsing matching Supabase tables.
+
+### Step 4: Implement Supabase & Auth Services (`lib/services/`)
+- `SupabaseService`:
+  - `fetchProducts({String? categoryId, String? search})`
+  - `fetchCategories()`
+  - `fetchFlashDeals()`
+  - `createOrder(...)`
+  - `fetchUserOrders(String userId)`
+- `AuthService`:
+  - Login, register, logout, current user getter.
+
+### Step 5: Implement State Providers (`lib/providers/`)
+- `CartProvider`:
+  - Items list, add, remove, update quantity, subtotal, delivery fee calculation.
+- `AuthProvider`:
+  - Authentication state, user profile loading.
+
+### Step 6: Build UI Screens (`lib/screens/`)
+- `MainNavigationScreen`: 4-tab bottom navigation with badge on Cart.
+- `HomeScreen`: Top app bar, hero slider banner, horizontal category chips with emojis, flash deals, 2-column trending product grid.
+- `ProductDetailsScreen`: Fullscreen gallery, price display in ETB, stock badge, attributes table, seller profile with verified badge, sticky bottom bar.
+- `CartScreen` & `CheckoutScreen`: Real-time price breakdown, shipping calculation, direct payment placement into Supabase `orders`.
+- `AuthScreen`: Sleek login/signup with input validation.
+- `OrderHistoryScreen`: Shows orders with color-coded status badges (`Pending`, `Accepted`, `Shipped`, `Delivered`).
+
+### Step 7: Build Verification
+- Run `flutter pub get` and `flutter analyze` to ensure zero compilation errors.

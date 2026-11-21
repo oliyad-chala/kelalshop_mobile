@@ -1,0 +1,510 @@
+# Flutter Mobile UI Design System & Component Plan (`kelalshop_mobile`)
+
+This plan provides the complete, copy-paste-ready UI design system and screen architecture for the mobile version of **Kelalshop** in Flutter, formatted specifically for Gemini / an AI agent to implement directly.
+
+---
+
+## User Review Required
+
+> [!IMPORTANT]
+> **Dependencies Needed in `pubspec.yaml`**:
+> ```yaml
+> dependencies:
+>   flutter:
+>     sdk: flutter
+>   google_fonts: ^6.2.1
+>   cached_network_image: ^3.3.1
+>   flutter_svg: ^2.0.10+1
+>   intl: ^0.19.0
+>   provider: ^6.1.2 # or flutter_riverpod / bloc
+>   supabase_flutter: ^2.8.0
+> ```
+> Please ensure `google_fonts` and `cached_network_image` are added to your `pubspec.yaml` for typography and smooth image caching.
+
+---
+
+## 1. Complete Design System Tokens (`lib/constants/theme.dart`)
+
+Here is the exact Dart theme file containing all color tokens, typography, and `ThemeData` to mirror the web app:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+class AppColors {
+  // ── Primary Navy Palette ──────────────────────────────────────────────────
+  static const Color navy950 = Color(0xFF0F1221);
+  static const Color navy900 = Color(0xFF1A1F36); // Primary brand color
+  static const Color navy800 = Color(0xFF252C5E);
+  static const Color navy700 = Color(0xFF2D3470);
+  static const Color navy600 = Color(0xFF364086);
+  static const Color navy500 = Color(0xFF4353A0);
+  static const Color navy200 = Color(0xFFBCC4E2);
+  static const Color navy100 = Color(0xFFDDE1F0);
+  static const Color navy50  = Color(0xFFF0F2F9);
+
+  // ── Accent Amber Palette ─────────────────────────────────────────────────
+  static const Color amber900 = Color(0xFF78350F);
+  static const Color amber800 = Color(0xFF92400E);
+  static const Color amber700 = Color(0xFFB45309);
+  static const Color amber600 = Color(0xFFD97706); // Price highlight
+  static const Color amber500 = Color(0xFFF59E0B); // Primary CTA / Accent
+  static const Color amber400 = Color(0xFFFBBF24);
+  static const Color amber300 = Color(0xFFFCD34D);
+  static const Color amber200 = Color(0xFFFDE68A);
+  static const Color amber100 = Color(0xFFFEF3C7);
+  static const Color amber50  = Color(0xFFFFFBEB);
+
+  // ── Neutral Slate Palette ────────────────────────────────────────────────
+  static const Color slate900 = Color(0xFF0F172A); // Text Primary
+  static const Color slate800 = Color(0xFF1E293B);
+  static const Color slate700 = Color(0xFF334155);
+  static const Color slate600 = Color(0xFF475569);
+  static const Color slate500 = Color(0xFF64748B); // Text Muted / Icons
+  static const Color slate400 = Color(0xFF94A3B8); // Border & subtle text
+  static const Color slate200 = Color(0xFFE2E8F0); // Card border / divider
+  static const Color slate100 = Color(0xFFF1F5F9); // Light pill background
+  static const Color slate50  = Color(0xFFF8FAFC); // Screen background
+
+  // ── Functional & Status Colors ───────────────────────────────────────────
+  static const Color successGreen   = Color(0xFF10B981); // In Stock, Verified, Delivered
+  static const Color successGreenBg = Color(0xFFECFDF5);
+  static const Color errorRed       = Color(0xFFEF4444); // Cancelled, Flash Sale, Out of Stock
+  static const Color errorRedBg     = Color(0xFFFEF2F2);
+  static const Color processingAmber = Color(0xFFF59E0B); // Order: Pending / Processing
+  static const Color acceptedBlue   = Color(0xFF3B82F6); // Order: Accepted
+  static const Color acceptedBlueBg = Color(0xFFEFF6FF);
+  static const Color shippedIndigo  = Color(0xFF6366F1); // Order: Shipped
+  static const Color shippedIndigoBg = Color(0xFFEEF2FF);
+
+  // ── Surface & Cards ──────────────────────────────────────────────────────
+  static const Color background = Color(0xFFF8FAFC);
+  static const Color cardSurface = Colors.white;
+}
+
+class AppTheme {
+  static ThemeData get lightTheme {
+    final baseText = GoogleFonts.interTextTheme();
+
+    return ThemeData(
+      useMaterial3: true,
+      scaffoldBackgroundColor: AppColors.background,
+      primaryColor: AppColors.navy900,
+      colorScheme: const ColorScheme.light(
+        primary: AppColors.navy900,
+        onPrimary: Colors.white,
+        secondary: AppColors.amber500,
+        onSecondary: AppColors.navy950,
+        surface: AppColors.cardSurface,
+        onSurface: AppColors.slate900,
+        error: AppColors.errorRed,
+        onError: Colors.white,
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.navy900,
+        elevation: 0,
+        scrolledUnderElevation: 1,
+        shadowColor: AppColors.navy900.withOpacity(0.08),
+        centerTitle: false,
+        titleTextStyle: GoogleFonts.inter(
+          color: AppColors.navy900,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.amber500,
+          foregroundColor: AppColors.navy950,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: GoogleFonts.inter(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.amber600,
+          side: const BorderSide(color: AppColors.amber500, width: 1.5),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: GoogleFonts.inter(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        hintStyle: GoogleFonts.inter(
+          color: AppColors.slate400,
+          fontSize: 14,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.slate200),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.slate200),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.amber500, width: 1.8),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.errorRed),
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: AppColors.cardSurface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppColors.slate200, width: 1),
+        ),
+        margin: EdgeInsets.zero,
+      ),
+      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+        backgroundColor: Colors.white,
+        selectedItemColor: AppColors.amber600,
+        unselectedItemColor: AppColors.slate500,
+        type: BottomNavigationBarType.fixed,
+        elevation: 8,
+        selectedLabelStyle: TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
+        unselectedLabelStyle: TextStyle(fontWeight: FontWeight.w500, fontSize: 11),
+      ),
+      textTheme: baseText.copyWith(
+        displayLarge: GoogleFonts.inter(fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.navy900),
+        headlineMedium: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.navy900),
+        titleLarge: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.navy900),
+        titleMedium: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.navy900),
+        bodyLarge: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.slate700),
+        bodyMedium: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w400, color: AppColors.slate600),
+        bodySmall: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.slate500),
+      ),
+    );
+  }
+}
+```
+
+---
+
+## 2. Core Reusable Flutter Widgets
+
+### A. Brand Logo Widget (`lib/widgets/brand_logo.dart`)
+```dart
+import 'package:flutter/material.dart';
+import '../constants/theme.dart';
+
+class BrandLogo extends StatelessWidget {
+  final double fontSize;
+  const BrandLogo({super.key, this.fontSize = 22});
+
+  @override
+  Widget build(BuildContext context) {
+    return RichText(
+      text: TextSpan(
+        style: TextStyle(
+          fontSize: fontSize,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+        ),
+        children: const [
+          TextSpan(text: 'Kelal', style: TextStyle(color: AppColors.navy900)),
+          TextSpan(text: 'Shop', style: TextStyle(color: AppColors.amber500)),
+        ],
+      ),
+    );
+  }
+}
+```
+
+### B. Product Card (`lib/widgets/product_card.dart`)
+Matches `HomeProductCard.tsx` with rounded image, seller name, verified badge, and price:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import '../constants/theme.dart';
+import '../models/product_model.dart';
+import 'package:intl/intl.dart';
+
+class ProductCard extends StatelessWidget {
+  final ProductModel product;
+  final VoidCallback onTap;
+  final VoidCallback? onAddToCart;
+
+  const ProductCard({
+    super.key,
+    required this.product,
+    required this.onTap,
+    this.onAddToCart,
+  });
+
+  String _formatPrice(double amount) {
+    final fmt = NumberFormat.currency(locale: 'en_ET', symbol: 'ETB ', decimalDigits: 0);
+    return fmt.format(amount);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasImage = product.primaryImageUrl != null && product.primaryImageUrl!.isNotEmpty;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.slate200),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.navy900.withOpacity(0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── Image with Flash / Featured Badges ──────────────
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(15)),
+              child: AspectRatio(
+                aspectRatio: 1.0,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    hasImage
+                        ? CachedNetworkImage(
+                            imageUrl: product.primaryImageUrl!,
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => Container(color: AppColors.slate100),
+                            errorWidget: (_, __, ___) => Container(
+                              color: AppColors.slate100,
+                              child: const Icon(Icons.inventory_2_outlined, color: AppColors.slate400, size: 36),
+                            ),
+                          )
+                        : Container(
+                            color: AppColors.slate100,
+                            child: const Icon(Icons.inventory_2_outlined, color: AppColors.slate400, size: 36),
+                          ),
+
+                    // Stock badge
+                    if (!product.isAvailable)
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.errorRed.withOpacity(0.9),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: const Text(
+                            'Out of Stock',
+                            style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+
+            // ── Content ──────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Seller tag + verified
+                  Row(
+                    children: [
+                      Text(
+                        product.shopperName ?? 'Verified Seller',
+                        style: const TextStyle(fontSize: 11, color: AppColors.slate500, fontWeight: FontWeight.w500),
+                        maxLines: 1,
+                        overflow: TextSpan(text: '').overflow,
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.verified, color: AppColors.successGreen, size: 12),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+
+                  // Title (2 lines)
+                  Text(
+                    product.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.navy900,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Price and Quick Add
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        _formatPrice(product.price),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.amber600,
+                        ),
+                      ),
+                      if (onAddToCart != null && product.isAvailable)
+                        InkWell(
+                          onTap: onAddToCart,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: AppColors.amber50,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppColors.amber200),
+                            ),
+                            child: const Icon(Icons.add_shopping_cart, color: AppColors.amber700, size: 16),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+```
+
+### C. Order Status Badge (`lib/widgets/order_status_badge.dart`)
+Matches `getOrderStatusColor` in `formatters.ts`:
+
+```dart
+import 'package:flutter/material.dart';
+import '../constants/theme.dart';
+
+class OrderStatusBadge extends StatelessWidget {
+  final String status;
+  const OrderStatusBadge({super.key, required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    Color bg;
+    Color fg;
+    String label;
+
+    switch (status.toLowerCase()) {
+      case 'pending':
+        bg = AppColors.amber100;
+        fg = AppColors.amber800;
+        label = 'Processing';
+        break;
+      case 'accepted':
+        bg = AppColors.acceptedBlueBg;
+        fg = AppColors.acceptedBlue;
+        label = 'Accepted';
+        break;
+      case 'shipped':
+        bg = AppColors.shippedIndigoBg;
+        fg = AppColors.shippedIndigo;
+        label = 'Shipped';
+        break;
+      case 'delivered':
+        bg = AppColors.successGreenBg;
+        fg = AppColors.successGreen;
+        label = 'Delivered';
+        break;
+      case 'cancelled':
+        bg = AppColors.errorRedBg;
+        fg = AppColors.errorRed;
+        label = 'Cancelled';
+        break;
+      default:
+        bg = AppColors.slate100;
+        fg = AppColors.slate700;
+        label = status;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+```
+
+---
+
+## 3. Core Screen Layouts & User Flows
+
+### A. Home Screen Layout (`lib/screens/home_screen.dart`)
+- **Top Header**: Logo + Search Pill + Wishlist & Cart icons with counter badges.
+- **Hero Carousel (`HeroBanner`)**:
+  - Slide 1: "Shop the world. Pay locally." (Amber gradient)
+  - Slide 2: "Buy from different stores. With local money." (Rose/Red gradient)
+  - Slide 3: "Get it delivered. Safely." (Sky/Blue gradient)
+- **Category Strip**: Horizontal scroll of circular/rounded category tiles:
+  - Electronics (`💻`), Fashion (`👗`), Home & Living (`🏠`), Baby & Kids (`🍼`), Office & Tech (`💼`), Vehicles (`🚗`), Wholesale (`📦`), Sports (`⚽`), Food (`🛒`).
+- **Flash Deals Carousel**: Header with countdown clock (`Ends in 04:32:15`) and horizontal scroll of discounted cards.
+- **Trending Products**: 2-column `SliverGrid` with `ProductCard` items.
+
+### B. Product Details Screen (`lib/screens/product_detail_screen.dart`)
+- **Image Carousel**: Full-width interactive gallery with indicator dots.
+- **Availability & Title**: `In Stock` badge, Title, Share button.
+- **Price Block**: `ETB X,XXX` in bold amber (`#D97706`) with strikethrough original price if on sale.
+- **Description**: Formatted expandable body text.
+- **Specifications Card**: Key-value list parsed from `attributes` JSON (`Storage`, `RAM`, `Condition`, `Location`).
+- **Seller Profile Summary Card**: Importer avatar, full name, verified badge, star rating.
+- **Bottom Fixed Action Bar**:
+  - `Add to Cart` (Outlined amber button)
+  - `Buy Now` (Solid amber button)
+
+### C. Cart & Checkout Screens (`lib/screens/cart_screen.dart`, `checkout_screen.dart`)
+- **Cart List**: Item card with thumbnail, title, seller name, price, and `- [qty] +` stepper.
+- **Order Summary**: Subtotal, Shipping fee (with promotion discount banner if applicable), Grand Total.
+- **Checkout Notice**: "Product payment is direct to the seller on delivery."
+- **Primary CTA**: "Place Order (Direct Payment) · ETB Total"
+
+---
+
+## 4. Flutter Integration Steps for Gemini Agent
+
+1. **Step 1 - Theme & Assets**:
+   - Write `lib/constants/theme.dart` with `AppColors` and `AppTheme.lightTheme`.
+   - Configure `pubspec.yaml` with Google Fonts `inter`.
+2. **Step 2 - Models**:
+   - Save the Dart data models from the implementation plan (`ProductModel`, `CategoryModel`, `CartItemModel`, `OrderModel`, `UserModel`) in `lib/models/`.
+3. **Step 3 - Reusable Widgets**:
+   - Save `BrandLogo`, `ProductCard`, `OrderStatusBadge`, and `HeroBanner` in `lib/widgets/`.
+4. **Step 4 - Navigation & Screens**:
+   - Connect Supabase queries in `SupabaseService` to populate `HomeScreen`, `ProductDetailScreen`, `CartScreen`, and `OrdersScreen`.
