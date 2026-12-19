@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../constants/theme.dart';
+import '../providers/cart_provider.dart';
+import '../screens/cart_screen.dart';
 
 class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onBookmarkTap;
@@ -22,8 +25,56 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(116.0);
 
+  void _showLanguageSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 16,
+          bottom: MediaQuery.of(ctx).padding.bottom + 20,
+        ),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Select Language',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.navy950,
+              ),
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              leading: const Icon(Icons.language_rounded, color: AppColors.primary600),
+              title: const Text(
+                'English',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              trailing: const Icon(
+                Icons.check_circle_rounded,
+                color: AppColors.verifiedEmerald,
+              ),
+              onTap: () => Navigator.pop(ctx),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final cartCount = Provider.of<CartProvider>(context).totalItemCount;
+
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -67,18 +118,9 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                 ),
                 const SizedBox(width: 10),
 
-                // Location Pill: [ 📍 Addis Ababa, ET ▾ ]
+                // Language Pill: [ 🌐 English ▾ ]
                 GestureDetector(
-                  onTap: onLocationTap ??
-                      () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Delivering to Addis Ababa, Ethiopia'),
-                            duration: Duration(seconds: 1),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      },
+                  onTap: onLocationTap ?? () => _showLanguageSheet(context),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
@@ -89,10 +131,10 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.location_on_rounded, size: 13, color: AppColors.primary600),
-                        SizedBox(width: 3),
+                        Icon(Icons.language_rounded, size: 13, color: AppColors.primary600),
+                        SizedBox(width: 4),
                         Text(
-                          'Addis Ababa, ET',
+                          'English',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -108,51 +150,64 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
 
                 const Spacer(),
 
-                // Notification Bell with Unread Dot
+                // Cart Icon Button with Item Count Badge
                 Material(
                   color: Colors.transparent,
                   child: InkWell(
                     borderRadius: BorderRadius.circular(999),
-                    onTap: onNotificationTap ??
+                    onTap: onCartTap ??
                         () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('No new notifications'),
-                              duration: Duration(seconds: 1),
-                              behavior: SnackBarBehavior.floating,
-                            ),
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const CartScreen()),
                           );
                         },
                     child: Container(
-                      width: 40,
+                      width: 42,
                       height: 40,
                       alignment: Alignment.center,
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
                           const Icon(
-                            Icons.notifications_none_rounded,
+                            Icons.shopping_cart_outlined,
                             size: 22,
                             color: AppColors.navy900,
                           ),
-                          // Unread indicator dot
-                          Positioned(
-                            top: 1,
-                            right: 2,
-                            child: Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: AppColors.primary500,
-                                shape: BoxShape.circle,
+                          if (cartCount > 0)
+                            Positioned(
+                              top: -5,
+                              right: -7,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4.5,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary500,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                constraints: const BoxConstraints(
+                                  minWidth: 16,
+                                  minHeight: 16,
+                                ),
+                                child: Text(
+                                  '$cartCount',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: AppColors.navy950,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ),
                   ),
                 ),
+                const SizedBox(width: 4),
 
                 // Hamburger / Menu Drawer Trigger
                 GestureDetector(

@@ -3,9 +3,8 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/app_header.dart';
 import '../widgets/kelal_menu_drawer.dart';
-import '../widgets/floating_chat_btn.dart';
 import 'cart_screen.dart';
-import 'auth/signup_screen.dart';
+import 'post_product_screen.dart';
 import 'top_shoppers_screen.dart';
 
 class ContactUsScreen extends StatefulWidget {
@@ -109,7 +108,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
         onSellTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const SignupScreen()),
+            MaterialPageRoute(builder: (_) => const PostProductScreen()),
           );
         },
       ),
@@ -438,13 +437,6 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                 ),
               ],
             ),
-          ),
-
-          // Floating Golden AI Chat Button
-          const Positioned(
-            right: 16,
-            bottom: 20,
-            child: FloatingChatButton(),
           ),
         ],
       ),

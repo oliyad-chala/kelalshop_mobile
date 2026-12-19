@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../constants/theme.dart';
 import '../models/product_model.dart';
+import '../screens/messages_screen.dart';
+import '../utils/auth_guard.dart';
 
 class SellerContactSheet extends StatelessWidget {
   final ProductModel product;
@@ -12,7 +14,14 @@ class SellerContactSheet extends StatelessWidget {
     required this.product,
   });
 
-  static Future<void> show(BuildContext context, ProductModel product) {
+  static Future<void> show(BuildContext context, ProductModel product) async {
+    if (!await requireSignIn(
+      context,
+      reason: 'Sign in or create an account to view seller contact.',
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -42,8 +51,14 @@ class SellerContactSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final phone = '+251 91 123 4567'; // Ethiopian verified contact number
-    final telegramUser = 'kelalshop_shopper';
+    final rawPhone = (product.contactPhone?.trim().isNotEmpty == true)
+        ? product.contactPhone!.trim()
+        : (product.shopperPhone?.trim().isNotEmpty == true
+            ? product.shopperPhone!.trim()
+            : null);
+    final displayName = (product.shopperBusinessName?.trim().isNotEmpty == true)
+        ? product.shopperBusinessName!.trim()
+        : (product.shopperName ?? 'Verified Ethiopian Shopper');
 
     return Container(
       decoration: const BoxDecoration(
@@ -213,7 +228,7 @@ class SellerContactSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      product.shopperName ?? 'Verified Ethiopian Shopper',
+                      displayName,
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -225,37 +240,39 @@ class SellerContactSheet extends StatelessWidget {
                       children: [
                         const Icon(Icons.star_rounded, size: 14, color: AppColors.primary500),
                         const SizedBox(width: 3),
-                        const Text(
-                          '★ 4.9',
-                          style: TextStyle(
+                        Text(
+                          'Trust ${product.shopperTrustScore ?? 0}',
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: AppColors.navy950,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppColors.verifiedEmeraldBg,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.shield_rounded, size: 11, color: AppColors.verifiedEmerald),
-                              SizedBox(width: 3),
-                              Text(
-                                'Verified Shopper',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.verifiedEmerald,
+                        if (product.isVerifiedShopper) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.verifiedEmeraldBg,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.shield_rounded, size: 11, color: AppColors.verifiedEmerald),
+                                SizedBox(width: 3),
+                                Text(
+                                  'Verified Shopper',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.verifiedEmerald,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ],
@@ -265,20 +282,31 @@ class SellerContactSheet extends StatelessWidget {
           ),
           const SizedBox(height: 18),
 
-          // 4. Contact Buttons (44x44px min touch targets)
-          // Direct Call (tel:)
+          // 4. Contact Buttons (In-App Message + Phone when provided)
           SizedBox(
             width: double.infinity,
             height: 48,
             child: ElevatedButton.icon(
               onPressed: () {
                 HapticFeedback.mediumImpact();
-                _copyToClipboard(context, phone);
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ChatThreadScreen(
+                      peerId: product.shopperId,
+                      peerName: displayName,
+                      peerAvatarUrl: product.shopperAvatarUrl,
+                      productId: product.id,
+                      productName: product.name,
+                    ),
+                  ),
+                );
               },
-              icon: const Icon(Icons.phone_rounded, color: Colors.white, size: 20),
-              label: Text(
-                'Call Now ($phone)',
-                style: const TextStyle(
+              icon: const Icon(Icons.chat_bubble_outline_rounded, color: Colors.white, size: 19),
+              label: const Text(
+                'Message Seller In-App',
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
                   color: Colors.white,
@@ -293,53 +321,34 @@ class SellerContactSheet extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 10),
-
-          // Message on Telegram
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: OutlinedButton.icon(
-              onPressed: () {
-                HapticFeedback.lightImpact();
-                _copyToClipboard(context, '@$telegramUser');
-              },
-              icon: const Icon(Icons.send_rounded, color: Color(0xFF0088CC), size: 18),
-              label: Text(
-                'Message on Telegram (@$telegramUser)',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: Color(0xFF0088CC),
+          if (rawPhone != null) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  _copyToClipboard(context, rawPhone);
+                },
+                icon: const Icon(Icons.phone_rounded, color: AppColors.navy950, size: 19),
+                label: Text(
+                  'Copy Phone ($rawPhone)',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: AppColors.navy950,
+                  ),
                 ),
-              ),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Color(0xFF0088CC), width: 1.2),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          // Copy Number
-          SizedBox(
-            width: double.infinity,
-            height: 44,
-            child: TextButton.icon(
-              onPressed: () => _copyToClipboard(context, phone),
-              icon: const Icon(Icons.copy_rounded, color: AppColors.navy500, size: 16),
-              label: const Text(
-                'Copy Number to Clipboard',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                  color: AppColors.navy500,
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: AppColors.slate200, width: 1.2),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
           const SizedBox(height: 14),
 
           // 5. Safety Trust Note

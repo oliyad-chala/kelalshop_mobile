@@ -10,15 +10,14 @@ import '../providers/auth_provider.dart';
 import '../widgets/app_header.dart';
 import '../widgets/hero_banner.dart';
 import '../widgets/product_card.dart';
-import '../widgets/floating_chat_btn.dart';
 import '../widgets/kelal_menu_drawer.dart';
 import '../widgets/state_views.dart';
 import 'product_detail_screen.dart';
 import 'cart_screen.dart';
-import 'auth/signup_screen.dart';
 import 'top_shoppers_screen.dart';
 import 'contact_us_screen.dart';
 import 'search_filter_screen.dart';
+import 'post_product_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
@@ -41,27 +40,10 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _selectedCategoryId;
   String? _selectedCategorySlug;
 
-  Timer? _countdownTimer;
-
   @override
   void initState() {
     super.initState();
     _loadData();
-    _startCountdown();
-  }
-
-  void _startCountdown() {
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (mounted) {
-        setState(() {});
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _countdownTimer?.cancel();
-    super.dispose();
   }
 
   void _loadData() {
@@ -86,15 +68,6 @@ class _HomeScreenState extends State<HomeScreen> {
       _selectedCategorySlug = slug;
     });
     _refreshData();
-  }
-
-  String _formatDuration(Duration d) {
-    if (d.inSeconds <= 0) return '00:00:00';
-    String twoDigits(int n) => n.toString().padLeft(2, '0');
-    final hours = twoDigits(d.inHours);
-    final minutes = twoDigits(d.inMinutes.remainder(60));
-    final seconds = twoDigits(d.inSeconds.remainder(60));
-    return '$hours:$minutes:$seconds';
   }
 
   IconData _getCategoryIcon(String slug) {
@@ -205,10 +178,14 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         },
         onSellTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const SignupScreen()),
-          );
+          if (widget.onNavigateTab != null) {
+            widget.onNavigateTab!(2);
+          } else {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const PostProductScreen()),
+            );
+          }
         },
       ),
       body: Stack(
@@ -336,105 +313,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       if (deal == null || !deal.isCurrentlyActive) {
                         return const SizedBox.shrink();
                       }
-
-                      return Padding(
-                        padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 16.0),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [
-                                Color(0xFFF59E0B), // Primary Amber
-                                Color(0xFFD97706), // Pressed Amber
-                                Color(0xFFB45309), // Warm Gold Amber
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x33F59E0B),
-                                blurRadius: 16,
-                                offset: Offset(0, 6),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.all(6),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(alpha: 0.25),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.bolt_rounded,
-                                          color: Colors.white,
-                                          size: 18,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      const Text(
-                                        'FLASH DEALS',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 0.5,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  // Live Countdown Timer Badge
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.navy950.withValues(alpha: 0.8),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.access_time_filled_rounded,
-                                          size: 12,
-                                          color: AppColors.primary500,
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Text(
-                                          'Ends in ${_formatDuration(deal.remainingDuration)}',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                'Save up to ${deal.discountPercent}% on verified imports directly in Addis Ababa',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  height: 1.3,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
+                      return _FlashDealBanner(deal: deal);
                     },
                   ),
 
@@ -593,14 +472,147 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-
-          // Floating AI Support Chat Button
-          const Positioned(
-            bottom: 24,
-            right: 18,
-            child: FloatingChatButton(),
-          ),
         ],
+      ),
+    );
+  }
+}
+
+class _FlashDealBanner extends StatefulWidget {
+  final FlashDealModel deal;
+
+  const _FlashDealBanner({required this.deal});
+
+  @override
+  State<_FlashDealBanner> createState() => _FlashDealBannerState();
+}
+
+class _FlashDealBannerState extends State<_FlashDealBanner> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String _formatDuration(Duration d) {
+    if (d.inSeconds <= 0) return '00:00:00';
+    String twoDigits(int n) => n.toString().padLeft(2, '0');
+    final hours = twoDigits(d.inHours);
+    final minutes = twoDigits(d.inMinutes.remainder(60));
+    final seconds = twoDigits(d.inSeconds.remainder(60));
+    return '$hours:$minutes:$seconds';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final deal = widget.deal;
+    if (!deal.isCurrentlyActive) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 16.0),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [
+              Color(0xFFF59E0B), // Primary Amber
+              Color(0xFFD97706), // Pressed Amber
+              Color(0xFFB45309), // Warm Gold Amber
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x33F59E0B),
+              blurRadius: 16,
+              offset: Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.25),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.bolt_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'FLASH DEALS',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.navy950.withValues(alpha: 0.8),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.access_time_filled_rounded,
+                        size: 12,
+                        color: AppColors.primary500,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Ends in ${_formatDuration(deal.remainingDuration)}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Save up to ${deal.discountPercent}% on verified imports directly in Addis Ababa',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                height: 1.3,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../constants/theme.dart';
-import '../providers/cart_provider.dart';
 import '../providers/auth_provider.dart';
 import 'home_screen.dart';
-import 'search_filter_screen.dart';
-import 'top_shoppers_screen.dart';
-import 'cart_screen.dart';
+import 'saved_products_screen.dart';
+import 'post_product_screen.dart';
+import 'messages_screen.dart';
 import 'profile_screen.dart';
 import 'auth/login_screen.dart';
 
@@ -31,13 +30,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthProvider>(context);
-    final cart = Provider.of<CartProvider>(context);
+    final savedCount = auth.wishlistProductIds.length;
 
     final List<Widget> screens = [
       HomeScreen(onNavigateTab: _onTabTapped),
-      SearchFilterScreen(onNavigateTab: _onTabTapped),
-      TopShoppersScreen(onNavigateTab: _onTabTapped),
-      const CartScreen(),
+      SavedProductsScreen(onBrowseTap: () => _onTabTapped(0)),
+      const PostProductScreen(embeddedInTab: true),
+      const MessagesScreen(),
       auth.isAuthenticated ? const ProfileScreen() : const LoginScreen(),
     ];
 
@@ -46,7 +45,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         index: _currentIndex,
         children: screens,
       ),
-      // Mobile Thumb-Zone Architecture: Fixed 64px Reachability Bottom Bar
+      // Mobile Thumb-Zone Architecture: Home · Saved · + Sell · Messages · Profile
       bottomNavigationBar: Container(
         height: 64 + MediaQuery.of(context).padding.bottom,
         padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
@@ -67,17 +66,38 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             _buildNavItem(0, Icons.home_outlined, Icons.home_rounded, 'Home'),
-            _buildNavItem(1, Icons.search_rounded, Icons.search_rounded, 'Search'),
-            _buildNavItem(2, Icons.forum_outlined, Icons.forum_rounded, 'Shoppers'),
-            _buildCartNavItem(3, cart.totalItemCount),
-            _buildNavItem(4, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+            _buildBadgedNavItem(
+              1,
+              Icons.favorite_border_rounded,
+              Icons.favorite_rounded,
+              'Saved',
+              savedCount,
+            ),
+            _buildSellNavItem(2),
+            _buildNavItem(
+              3,
+              Icons.chat_bubble_outline_rounded,
+              Icons.chat_bubble_rounded,
+              'Messages',
+            ),
+            _buildNavItem(
+              4,
+              Icons.person_outline_rounded,
+              Icons.person_rounded,
+              'Profile',
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildNavItem(int index, IconData icon, IconData activeIcon, String label) {
+  Widget _buildNavItem(
+    int index,
+    IconData icon,
+    IconData activeIcon,
+    String label,
+  ) {
     final isSelected = _currentIndex == index;
     return Expanded(
       child: Material(
@@ -108,7 +128,52 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     );
   }
 
-  Widget _buildCartNavItem(int index, int itemCount) {
+  Widget _buildSellNavItem(int index) {
+    final isSelected = _currentIndex == index;
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => _onTabTapped(index),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: isSelected ? AppColors.primary500 : AppColors.navy950,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.add_rounded,
+                  size: 20,
+                  color: isSelected ? AppColors.navy950 : Colors.white,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Sell',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
+                  color: isSelected ? AppColors.primary600 : AppColors.navy950,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBadgedNavItem(
+    int index,
+    IconData icon,
+    IconData activeIcon,
+    String label,
+    int badgeCount,
+  ) {
     final isSelected = _currentIndex == index;
     return Expanded(
       child: Material(
@@ -122,23 +187,29 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 clipBehavior: Clip.none,
                 children: [
                   Icon(
-                    isSelected ? Icons.shopping_cart_rounded : Icons.shopping_cart_outlined,
+                    isSelected ? activeIcon : icon,
                     size: 22,
                     color: isSelected ? AppColors.primary500 : AppColors.navy500,
                   ),
-                  if (itemCount > 0)
+                  if (badgeCount > 0)
                     Positioned(
                       top: -4,
                       right: -8,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1.5,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.primary500,
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        constraints: const BoxConstraints(
+                          minWidth: 16,
+                          minHeight: 16,
+                        ),
                         child: Text(
-                          '$itemCount',
+                          '$badgeCount',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 10,
@@ -152,7 +223,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               ),
               const SizedBox(height: 3),
               Text(
-                'Cart',
+                label,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,

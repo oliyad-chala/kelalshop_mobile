@@ -18,6 +18,8 @@ class ProductModel {
   final String? shopperName;
   final String? shopperBusinessName;
   final String? shopperAvatarUrl;
+  final String? shopperPhone;
+  final String? contactPhone;
   final int? shopperTrustScore;
   final String? shopperVerificationStatus;
   final int? shopperTotalOrders;
@@ -43,6 +45,8 @@ class ProductModel {
     this.shopperName,
     this.shopperBusinessName,
     this.shopperAvatarUrl,
+    this.shopperPhone,
+    this.contactPhone,
     this.shopperTrustScore,
     this.shopperVerificationStatus,
     this.shopperTotalOrders,
@@ -118,6 +122,8 @@ class ProductModel {
       shopperName: profile?['full_name'] ?? 'Shopper',
       shopperBusinessName: shopperProfile?['business_name']?.toString(),
       shopperAvatarUrl: profile?['avatar_url'],
+      shopperPhone: profile?['phone']?.toString(),
+      contactPhone: json['contact_phone']?.toString(),
       shopperTrustScore: profile?['trust_score'] ?? 0,
       shopperVerificationStatus:
           shopperProfile?['verification_status']?.toString(),

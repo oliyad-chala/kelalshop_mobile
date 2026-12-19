@@ -5,10 +5,9 @@ import '../services/supabase_service.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/app_header.dart';
 import '../widgets/kelal_menu_drawer.dart';
-import '../widgets/floating_chat_btn.dart';
 import '../widgets/state_views.dart';
 import 'cart_screen.dart';
-import 'auth/signup_screen.dart';
+import 'post_product_screen.dart';
 import 'contact_us_screen.dart';
 
 class TopShoppersScreen extends StatefulWidget {
@@ -82,7 +81,7 @@ class _TopShoppersScreenState extends State<TopShoppersScreen> {
         onSellTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const SignupScreen()),
+            MaterialPageRoute(builder: (_) => const PostProductScreen()),
           );
         },
       ),
@@ -271,13 +270,6 @@ class _TopShoppersScreenState extends State<TopShoppersScreen> {
                 ],
               ),
             ),
-          ),
-
-          // Floating Golden AI Chat Button
-          const Positioned(
-            right: 16,
-            bottom: 20,
-            child: FloatingChatButton(),
           ),
         ],
       ),

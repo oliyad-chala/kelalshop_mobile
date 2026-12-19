@@ -139,6 +139,66 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> refreshProfile() async {
+    _user = await _authService.getCurrentUserProfile();
+    notifyListeners();
+  }
+
+  Future<String?> updateProfile({
+    String? fullName,
+    String? phone,
+    String? location,
+  }) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final err = await _authService.updateProfile(
+        fullName: fullName,
+        phone: phone,
+        location: location,
+      );
+      if (err == null) {
+        _user = await _authService.getCurrentUserProfile();
+      }
+      return err;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> uploadAvatar({
+    required Uint8List bytes,
+    required String fileExt,
+  }) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final res = await _authService.uploadAvatar(
+        bytes: bytes,
+        fileExt: fileExt,
+      );
+      if (res.error == null) {
+        _user = await _authService.getCurrentUserProfile();
+      }
+      return res.error;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> changePassword(String newPassword) async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      return await _authService.changePassword(newPassword: newPassword);
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   // Backward compatibility alias
   Future<bool> login(String email, String password) async {
     final error = await signIn(email: email, password: password);

@@ -7,7 +7,7 @@ class FloatingChatButton extends StatelessWidget {
 
   const FloatingChatButton({super.key, this.onTap});
 
-  void _openChatSheet(BuildContext context) {
+  static void openChatSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -23,7 +23,7 @@ class FloatingChatButton extends StatelessWidget {
         if (onTap != null) {
           onTap!();
         } else {
-          _openChatSheet(context);
+          openChatSheet(context);
         }
       },
       child: Container(

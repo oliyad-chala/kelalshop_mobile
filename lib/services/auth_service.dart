@@ -153,6 +153,82 @@ class AuthService {
     }
   }
 
+  Future<String?> changePassword({required String newPassword}) async {
+    try {
+      await _client.auth.updateUser(UserAttributes(password: newPassword));
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (e) {
+      return 'Unable to update password right now. Please try again.';
+    }
+  }
+
+  Future<String?> updateProfile({
+    String? fullName,
+    String? phone,
+    String? location,
+  }) async {
+    final user = currentUser;
+    if (user == null) return 'Please sign in first.';
+    try {
+      final updates = <String, dynamic>{};
+      if (fullName != null && fullName.trim().isNotEmpty) {
+        updates['full_name'] = fullName.trim();
+      }
+      if (phone != null) {
+        updates['phone'] = phone.trim().isEmpty ? null : phone.trim();
+      }
+      if (location != null) {
+        updates['location'] = location.trim().isEmpty ? null : location.trim();
+      }
+      if (updates.isNotEmpty) {
+        await _client.from('profiles').update(updates).eq('id', user.id);
+      }
+      return null;
+    } on PostgrestException catch (e) {
+      return e.message;
+    } catch (e) {
+      return 'Unable to update profile. Please try again.';
+    }
+  }
+
+  Future<({String? url, String? error})> uploadAvatar({
+    required Uint8List bytes,
+    required String fileExt,
+  }) async {
+    final user = currentUser;
+    if (user == null) {
+      return (url: null, error: 'Please sign in first.');
+    }
+    try {
+      final cleanExt = fileExt.toLowerCase().replaceAll('.', '');
+      final ext = cleanExt.isEmpty ? 'jpg' : cleanExt;
+      final mime = ext == 'png' ? 'image/png' : 'image/jpeg';
+      final path =
+          'avatars/${user.id}_${DateTime.now().millisecondsSinceEpoch}.$ext';
+
+      await _client.storage.from('avatars').uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(contentType: mime, upsert: true),
+          );
+
+      final publicUrl = _client.storage.from('avatars').getPublicUrl(path);
+      await _client
+          .from('profiles')
+          .update({'avatar_url': publicUrl}).eq('id', user.id);
+
+      return (url: publicUrl, error: null);
+    } on StorageException catch (e) {
+      return (url: null, error: e.message);
+    } on PostgrestException catch (e) {
+      return (url: null, error: e.message);
+    } catch (e) {
+      return (url: null, error: 'Unable to upload photo. Please try again.');
+    }
+  }
+
   Future<void> signOut() async {
     await _client.auth.signOut();
   }

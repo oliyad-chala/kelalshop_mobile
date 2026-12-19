@@ -8,6 +8,7 @@ import '../models/product_model.dart';
 import '../providers/cart_provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/supabase_service.dart';
+import '../utils/auth_guard.dart';
 import '../widgets/product_card.dart';
 import '../widgets/seller_contact_sheet.dart';
 import 'top_shoppers_screen.dart';
@@ -210,7 +211,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(999),
-                onTap: () {
+                onTap: () async {
+                  if (!await requireSignIn(
+                    context,
+                    reason: 'Sign in or create an account to save favorites.',
+                  )) {
+                    return;
+                  }
                   HapticFeedback.lightImpact();
                   auth.toggleWishlist(product.id);
                 },
@@ -866,7 +873,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: SizedBox(
                 height: 48,
                 child: OutlinedButton(
-                  onPressed: () {
+                  onPressed: () async {
+                    if (!await requireSignIn(
+                      context,
+                      reason:
+                          'Sign in or create an account to add items to your cart.',
+                    )) {
+                      return;
+                    }
+                    if (!context.mounted) return;
                     HapticFeedback.lightImpact();
                     cart.addItem(product);
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -916,9 +931,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: SizedBox(
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     HapticFeedback.mediumImpact();
-                    SellerContactSheet.show(context, product);
+                    await SellerContactSheet.show(context, product);
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary500,

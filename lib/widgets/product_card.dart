@@ -6,6 +6,7 @@ import '../constants/theme.dart';
 import '../models/product_model.dart';
 import '../providers/cart_provider.dart';
 import '../providers/auth_provider.dart';
+import '../utils/auth_guard.dart';
 
 class ProductCard extends StatefulWidget {
   final ProductModel product;
@@ -47,6 +48,13 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
   }
 
   void _triggerAddToCart(CartProvider cart) async {
+    if (!await requireSignIn(
+      context,
+      reason: 'Sign in or create an account to add items to your cart.',
+    )) {
+      return;
+    }
+    if (!mounted) return;
     HapticFeedback.lightImpact();
     cart.addItem(widget.product);
 
@@ -212,7 +220,13 @@ class _ProductCardState extends State<ProductCard> with SingleTickerProviderStat
                       color: Colors.transparent,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(999),
-                        onTap: () {
+                        onTap: () async {
+                          if (!await requireSignIn(
+                            context,
+                            reason: 'Sign in or create an account to save favorites.',
+                          )) {
+                            return;
+                          }
                           HapticFeedback.lightImpact();
                           auth.toggleWishlist(product.id);
                         },

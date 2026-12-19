@@ -5,7 +5,7 @@ import 'constants/theme.dart';
 import 'constants/app_constants.dart';
 import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
-import 'screens/main_navigation_screen.dart';
+import 'screens/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,7 +41,7 @@ class KelalShopApp extends StatelessWidget {
       title: 'KelalShop',
       debugShowCheckedModeBanner: false,
       theme: KelalTheme.lightTheme,
-      home: const MainNavigationScreen(),
+      home: const SplashScreen(),
     );
   }
 }
