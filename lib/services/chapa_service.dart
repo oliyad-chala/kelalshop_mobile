@@ -29,6 +29,14 @@ class ChapaService {
   }) async {
     final txRef = 'kelal-${DateTime.now().millisecondsSinceEpoch}';
 
+    if (!AppConstants.isConfiguredSecret(AppConstants.chapaSecretKey)) {
+      return ChapaPaymentResult(
+        success: false,
+        errorMessage:
+            'Online payments are not configured. Use pay-on-delivery or contact support.',
+      );
+    }
+
     try {
       final url = Uri.parse('${AppConstants.chapaBaseUrl}/transaction/initialize');
 

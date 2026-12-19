@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../constants/theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../utils/validators.dart';
 import '../../widgets/brand_logo.dart';
 import 'login_screen.dart';
 
@@ -146,7 +147,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           borderSide: const BorderSide(color: AppColors.slate200),
                         ),
                       ),
-                      validator: (v) => (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
+                      validator: Validators.email,
                     ),
                     const SizedBox(height: 24),
 

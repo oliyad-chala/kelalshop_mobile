@@ -3,10 +3,7 @@ class AppConstants {
   static const String supabaseUrl = 'https://ovsfbaqpvpizriuezjcv.supabase.co';
   static const String supabaseAnonKey =
       'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im92c2ZiYXFwdnBpenJpdWV6amN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NDI0NjUsImV4cCI6MjA5MTIxODQ2NX0.TIsZJZYhRLJwEcngCUWuYOqcWY6_g0bK-ORQHGiv2-o';
-  static const String supabaseServiceRoleKey = String.fromEnvironment(
-    'SUPABASE_SERVICE_ROLE_KEY',
-    defaultValue: 'YOUR_SUPABASE_SERVICE_ROLE_KEY',
-  );
+  // Service-role keys must NEVER ship in the mobile client. Use Edge Functions.
 
   // ── 2. Storage ──
   static const String productStorageUrl =
@@ -53,12 +50,19 @@ class AppConstants {
   );
   static const String telegramWebhookSecret = String.fromEnvironment(
     'TELEGRAM_WEBHOOK_SECRET',
-    defaultValue: 'my_super_secret_webhook_string_123',
+    defaultValue: '',
   );
   static const String internalApiKey = String.fromEnvironment(
     'INTERNAL_API_KEY',
-    defaultValue: 'my_super_secret_internal_api_key_123',
+    defaultValue: '',
   );
+
+  /// True when a dart-define secret looks configured (not a placeholder).
+  static bool isConfiguredSecret(String value) {
+    if (value.isEmpty) return false;
+    final upper = value.toUpperCase();
+    return !upper.startsWith('YOUR_') && !upper.contains('PLACEHOLDER');
+  }
   static const String adminChatId = String.fromEnvironment(
     'ADMIN_CHAT_ID',
     defaultValue: 'YOUR_ADMIN_CHAT_ID',

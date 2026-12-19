@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 import '../constants/theme.dart';
+import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
+import 'auth/login_screen.dart';
 import 'checkout_screen.dart';
 
 class CartScreen extends StatefulWidget {
@@ -419,6 +421,22 @@ class _CartScreenState extends State<CartScreen> {
                     child: ElevatedButton(
                       onPressed: () {
                         HapticFeedback.heavyImpact();
+                        final auth = context.read<AuthProvider>();
+                        if (!auth.isAuthenticated) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Please sign in to place an order.'),
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const LoginScreen(),
+                            ),
+                          );
+                          return;
+                        }
                         Navigator.push(
                           context,
                           MaterialPageRoute(

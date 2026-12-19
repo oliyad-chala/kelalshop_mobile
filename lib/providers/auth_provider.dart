@@ -54,6 +54,11 @@ class AuthProvider extends ChangeNotifier {
       final error = await _authService.signIn(email: email, password: password);
       if (error == null) {
         _user = await _authService.getCurrentUserProfile();
+        if (_user?.isSuspended == true) {
+          await _authService.signOut();
+          _user = null;
+          return 'Your account has been suspended. Please contact support.';
+        }
       }
       return error;
     } finally {

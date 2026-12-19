@@ -54,7 +54,7 @@ Keep answers helpful, warm, concise, and polite (using friendly greetings like "
           return text.trim();
         }
       } else {
-        debugPrint('Gemini API status ${response.statusCode}: ${response.body}');
+        debugPrint('Gemini API status ${response.statusCode}');
       }
     } catch (e) {
       debugPrint('Gemini 2.5 flash failed: $e, trying gemini-flash-latest...');
@@ -135,7 +135,7 @@ Keep answers helpful, warm, concise, and polite (using friendly greetings like "
           }
         }
       } else {
-        debugPrint('Groq API status ${response.statusCode}: ${response.body}');
+        debugPrint('Groq API status ${response.statusCode}');
       }
     } catch (e) {
       debugPrint('Groq API call failed: $e');

@@ -82,7 +82,7 @@ class ProfileScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          user?.fullName ?? 'Abebe Kebede',
+                          user?.fullName ?? 'KelalShop User',
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -91,7 +91,7 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          user?.email ?? 'abebe@example.com',
+                          user?.email ?? '',
                           style: const TextStyle(
                             fontSize: 13,
                             color: AppColors.navy200,
@@ -108,7 +108,11 @@ class ProfileScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
-                            isShopper ? 'VERIFIED IMPORTER ⭐ 4.9' : 'VERIFIED BUYER',
+                            isShopper
+                                ? 'IMPORTER / SHOPPER'
+                                : (user?.role == 'admin' || user?.role == 'staff')
+                                    ? user!.role.toUpperCase()
+                                    : 'BUYER',
                             style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
@@ -140,8 +144,8 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: _MetricCard(
-                    count: '14',
-                    label: 'Total Orders',
+                    count: 'View',
+                    label: 'My Orders',
                     icon: Icons.receipt_long_outlined,
                     onTap: () {
                       Navigator.push(
@@ -162,8 +166,12 @@ class ProfileScreen extends StatelessWidget {
                     onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('$wishlistCount saved favorite items'),
-                          duration: const Duration(seconds: 1),
+                          content: Text(
+                            wishlistCount == 0
+                                ? 'No favorites yet — tap the heart on products'
+                                : '$wishlistCount saved favorite items',
+                          ),
+                          duration: const Duration(seconds: 2),
                         ),
                       );
                     },
@@ -172,10 +180,17 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _MetricCard(
-                    count: '28',
+                    count: '—',
                     label: 'Reviews',
                     icon: Icons.star_border_rounded,
-                    onTap: () {},
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Reviews coming soon'),
+                          duration: Duration(seconds: 1),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],

@@ -36,7 +36,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final List<Widget> screens = [
       HomeScreen(onNavigateTab: _onTabTapped),
       SearchFilterScreen(onNavigateTab: _onTabTapped),
-      const TopShoppersScreen(),
+      TopShoppersScreen(onNavigateTab: _onTabTapped),
       const CartScreen(),
       auth.isAuthenticated ? const ProfileScreen() : const LoginScreen(),
     ];

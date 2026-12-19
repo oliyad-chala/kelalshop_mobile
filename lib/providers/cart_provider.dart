@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/product_model.dart';
 import '../models/cart_item_model.dart';
 import '../services/supabase_service.dart';
+// SupabaseServiceException is exported from supabase_service.dart
 
 class CartProvider extends ChangeNotifier {
   final Map<String, CartItemModel> _items = {};
@@ -88,29 +89,45 @@ class CartProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  String? _lastCheckoutError;
+  String? get lastCheckoutError => _lastCheckoutError;
+
   Future<bool> checkoutDirectPayment({String? notes}) async {
     if (_items.isEmpty) return false;
     _isCheckingOut = true;
+    _lastCheckoutError = null;
     notifyListeners();
 
     bool allSuccess = true;
     try {
+      final shippingPerItem = deliveryFee / _items.length;
       for (final item in _items.values) {
-        final success = await _supabaseService.createOrder(
-          productId: item.productId,
-          shopperId: item.product.shopperId,
-          amount: item.totalPrice,
-          shippingFee: deliveryFee / _items.length,
-          notes: notes,
-        );
-        if (!success) allSuccess = false;
+        // Create one order per quantity unit to match existing schema.
+        for (var i = 0; i < item.quantity; i++) {
+          final success = await _supabaseService.createOrder(
+            productId: item.productId,
+            shopperId: item.product.shopperId,
+            amount: item.product.price,
+            shippingFee: shippingPerItem / item.quantity,
+            notes: notes,
+          );
+          if (!success) allSuccess = false;
+        }
       }
 
       if (allSuccess) {
         clearCart();
+      } else {
+        _lastCheckoutError =
+            'Some items could not be ordered. Please try again.';
       }
+    } on SupabaseServiceException catch (e) {
+      debugPrint('Checkout error: $e');
+      _lastCheckoutError = e.message;
+      allSuccess = false;
     } catch (e) {
       debugPrint('Checkout error: $e');
+      _lastCheckoutError = 'Unable to place order. Please try again.';
       allSuccess = false;
     } finally {
       _isCheckingOut = false;

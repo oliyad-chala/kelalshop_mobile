@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
+import 'package:shimmer/shimmer.dart';
 import '../constants/theme.dart';
 import '../models/product_model.dart';
 import '../providers/cart_provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/supabase_service.dart';
+import '../widgets/product_card.dart';
 import '../widgets/seller_contact_sheet.dart';
 import 'top_shoppers_screen.dart';
 
@@ -19,8 +22,20 @@ class ProductDetailScreen extends StatefulWidget {
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
+  final SupabaseService _supabaseService = SupabaseService();
+  late Future<SimilarProductsResult> _similarProductsFuture;
   int _selectedImageIndex = 0;
   bool _isDescriptionExpanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _similarProductsFuture = _supabaseService.getSimilarProducts(
+      productId: widget.product.id,
+      categoryId: widget.product.categoryId,
+      shopperId: widget.product.shopperId,
+    );
+  }
 
   void _openImageLightbox(List<String> images, int initialIndex) {
     Navigator.of(context).push(
@@ -385,24 +400,40 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Status Row (In-Stock or Verified Import)
-                  Row(
+                  // Status & Location Row
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppColors.verifiedEmeraldBg,
+                          color: product.stock > 0
+                              ? AppColors.verifiedEmeraldBg
+                              : AppColors.primary50,
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.check_circle_rounded, size: 12, color: AppColors.verifiedEmerald),
-                            SizedBox(width: 4),
+                            Icon(
+                              product.stock > 0
+                                  ? Icons.check_circle_rounded
+                                  : Icons.schedule_rounded,
+                              size: 13,
+                              color: product.stock > 0
+                                  ? AppColors.verifiedEmerald
+                                  : AppColors.primary600,
+                            ),
+                            const SizedBox(width: 4),
                             Text(
-                              'In Stock (Addis Ababa)',
+                              product.stock > 0
+                                  ? 'In Stock (${product.stock})'
+                                  : 'Available to Order',
                               style: TextStyle(
-                                color: AppColors.verifiedEmerald,
+                                color: product.stock > 0
+                                    ? AppColors.verifiedEmerald
+                                    : AppColors.primary600,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -410,6 +441,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ],
                         ),
                       ),
+                      if (product.location != null &&
+                          product.location!.trim().isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.slate100,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.location_on_outlined,
+                                size: 13,
+                                color: AppColors.navy500,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                product.location!.trim(),
+                                style: const TextStyle(
+                                  color: AppColors.navy900,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -425,7 +484,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       letterSpacing: -0.3,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
 
                   // Price Row
                   if (product.isPriceOnCall)
@@ -453,9 +512,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ),
                     )
                   else
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 10,
+                      runSpacing: 6,
                       children: [
                         Text(
                           product.formattedPrice.replaceFirst('Br', 'ETB'),
@@ -467,7 +527,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ),
                         ),
                         if (product.originalPrice > product.price) ...[
-                          const SizedBox(width: 10),
                           Text(
                             'ETB ${product.originalPrice.toInt().toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}',
                             style: const TextStyle(
@@ -477,16 +536,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                             decoration: BoxDecoration(
                               color: AppColors.errorRedBg,
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: const Text(
-                              '-15% OFF',
-                              style: TextStyle(
+                            child: Text(
+                              '-${(((product.originalPrice - product.price) / product.originalPrice) * 100).round()}% OFF',
+                              style: const TextStyle(
                                 color: AppColors.errorRed,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
@@ -499,7 +557,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                   const SizedBox(height: 20),
 
-                  // 4. Verified Shopper Card (Avatar, Name, Rating ★ 4.9, 🛡️ Verified Shopper pill)
+                  // 4. Shopper / Importer Card (Real DB Metadata)
                   GestureDetector(
                     onTap: () {
                       Navigator.push(
@@ -519,14 +577,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           CircleAvatar(
                             radius: 22,
                             backgroundColor: AppColors.primary100,
-                            child: Text(
-                              (product.shopperName ?? 'S')[0].toUpperCase(),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.primary600,
-                                fontSize: 16,
-                              ),
-                            ),
+                            backgroundImage: (product.shopperAvatarUrl != null &&
+                                    product.shopperAvatarUrl!.isNotEmpty)
+                                ? CachedNetworkImageProvider(product.shopperAvatarUrl!)
+                                : null,
+                            child: (product.shopperAvatarUrl == null ||
+                                    product.shopperAvatarUrl!.isEmpty)
+                                ? Text(
+                                    ((product.shopperBusinessName?.isNotEmpty == true
+                                                ? product.shopperBusinessName!
+                                                : product.shopperName) ??
+                                            'S')[0]
+                                        .toUpperCase(),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.primary600,
+                                      fontSize: 16,
+                                    ),
+                                  )
+                                : null,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -537,7 +606,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   children: [
                                     Flexible(
                                       child: Text(
-                                        product.shopperName ?? 'Verified Importer',
+                                        (product.shopperBusinessName != null &&
+                                                product.shopperBusinessName!.trim().isNotEmpty)
+                                            ? product.shopperBusinessName!.trim()
+                                            : (product.shopperName ?? 'Verified Importer'),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
@@ -547,52 +619,80 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.verifiedEmeraldBg,
-                                        borderRadius: BorderRadius.circular(999),
-                                      ),
-                                      child: const Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(Icons.shield_rounded, size: 10, color: AppColors.verifiedEmerald),
-                                          SizedBox(width: 2),
-                                          Text(
-                                            'Verified Shopper',
-                                            style: TextStyle(
-                                              fontSize: 9,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.verifiedEmerald,
+                                    if (product.isVerifiedShopper) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.verifiedEmeraldBg,
+                                          borderRadius: BorderRadius.circular(999),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.shield_rounded, size: 10, color: AppColors.verifiedEmerald),
+                                            SizedBox(width: 2),
+                                            Text(
+                                              'Verified Shopper',
+                                              style: TextStyle(
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.verifiedEmerald,
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                   ],
                                 ),
-                                const SizedBox(height: 3),
-                                const Row(
+                                const SizedBox(height: 4),
+                                Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 6,
+                                  runSpacing: 2,
                                   children: [
-                                    Icon(Icons.star_rounded, size: 15, color: AppColors.primary500),
-                                    SizedBox(width: 3),
-                                    Text(
-                                      '★ 4.9',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.navy950,
-                                      ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.star_rounded, size: 15, color: AppColors.primary500),
+                                        const SizedBox(width: 3),
+                                        Text(
+                                          'Trust ${product.shopperTrustScore ?? 0}',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.navy950,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    SizedBox(width: 6),
-                                    Text(
-                                      '· 142 successful deliveries',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.navy500,
+                                    if (product.shopperDeliveryDays != null)
+                                      Text(
+                                        '· ${product.shopperDeliveryDays == 0 ? 'Same-day' : '${product.shopperDeliveryDays}d'} delivery',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.navy500,
+                                        ),
+                                      )
+                                    else if ((product.shopperTotalOrders ?? 0) > 0)
+                                      Text(
+                                        '· ${product.shopperTotalOrders} orders',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.navy500,
+                                        ),
+                                      )
+                                    else if (product.shopperBusinessName != null &&
+                                        product.shopperBusinessName!.trim().isNotEmpty &&
+                                        product.shopperName != null)
+                                      Text(
+                                        '· ${product.shopperName}',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppColors.navy500,
+                                        ),
                                       ),
-                                    ),
                                   ],
                                 ),
                               ],
@@ -606,7 +706,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                   const SizedBox(height: 20),
 
-                  // 5. Specifications Card (Clean 2-Column Key-Value Grid)
+                  // 5. Specifications Card (Real DB Attributes + Location & Availability)
                   const Text(
                     'Specifications',
                     style: TextStyle(
@@ -617,27 +717,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.screenCanvas,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Column(
-                      children: [
-                        _buildSpecRow('Brand', product.attributes?['brand']?.toString() ?? 'Original / Authentic'),
-                        const Divider(height: 16, color: Color(0xFFE2E8F0)),
-                        _buildSpecRow('Model', product.attributes?['model']?.toString() ?? product.name),
-                        const Divider(height: 16, color: Color(0xFFE2E8F0)),
-                        _buildSpecRow('Condition', product.attributes?['condition']?.toString() ?? 'Brand New (Sealed)'),
-                        const Divider(height: 16, color: Color(0xFFE2E8F0)),
-                        _buildSpecRow('Location', product.location ?? 'Addis Ababa, Bole'),
-                        const Divider(height: 16, color: Color(0xFFE2E8F0)),
-                        _buildSpecRow('Warranty', 'Verified Handover Guarantee'),
-                      ],
-                    ),
-                  ),
+                  _buildSpecificationsCard(product),
 
                   const SizedBox(height: 20),
 
@@ -652,34 +732,55 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    product.description ??
-                        'Premium imported goods directly brought by verified international shoppers. Hand-delivered and inspectable before handover in Addis Ababa.',
-                    maxLines: _isDescriptionExpanded ? null : 3,
-                    overflow: _isDescriptionExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      height: 1.5,
-                      color: AppColors.navy500,
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => setState(() => _isDescriptionExpanded = !_isDescriptionExpanded),
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 6.0),
-                      child: Text(
-                        _isDescriptionExpanded ? 'Read less' : 'Read more',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary600,
-                        ),
-                      ),
-                    ),
+                  Builder(
+                    builder: (context) {
+                      final desc = (product.description != null &&
+                              product.description!.trim().isNotEmpty)
+                          ? product.description!.trim()
+                          : 'Imported item available through verified KelalShop importers.';
+                      final canExpand = desc.length > 130 || desc.contains('\n');
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            desc,
+                            maxLines: _isDescriptionExpanded ? null : 3,
+                            overflow: _isDescriptionExpanded
+                                ? TextOverflow.visible
+                                : TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              height: 1.5,
+                              color: AppColors.navy500,
+                            ),
+                          ),
+                          if (canExpand)
+                            GestureDetector(
+                              onTap: () => setState(
+                                () => _isDescriptionExpanded = !_isDescriptionExpanded,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 6.0),
+                                child: Text(
+                                  _isDescriptionExpanded ? 'Read less' : 'Read more',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),
             ),
+
+            // 6. Similar Products Section
+            _buildSimilarProductsSection(),
           ],
         ),
       ),
@@ -855,20 +956,203 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
+  Widget _buildSimilarProductsSection() {
+    return FutureBuilder<SimilarProductsResult>(
+      future: _similarProductsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(
+                    'Similar Products',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.navy950,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 278,
+                  child: Shimmer.fromColors(
+                    baseColor: AppColors.slate200,
+                    highlightColor: AppColors.cardSurface,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      itemCount: 3,
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      itemBuilder: (_, _) => Container(
+                        width: 166,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final result = snapshot.data;
+        if (result == null || result.products.isEmpty) {
+          return const SizedBox.shrink();
+        }
+
+        final title = result.hasSameCategoryMatches
+            ? 'Similar Products'
+            : 'You Might Also Like';
+        final subtitle = result.hasSameCategoryMatches
+            ? 'More items in this category'
+            : 'More verified imports to explore';
+
+        return Padding(
+          padding: const EdgeInsets.only(top: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.navy950,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.navy500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 278,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: result.products.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    final item = result.products[index];
+                    return SizedBox(
+                      width: 166,
+                      child: ProductCard(
+                        product: item,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ProductDetailScreen(product: item),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSpecificationsCard(ProductModel product) {
+    final rows = <MapEntry<String, String>>[];
+    const ignoredKeys = {'price_type', 'original_price'};
+
+    if (product.attributes != null) {
+      for (final entry in product.attributes!.entries) {
+        final key = entry.key.trim();
+        final val = entry.value?.toString().trim() ?? '';
+        if (key.isEmpty ||
+            val.isEmpty ||
+            ignoredKeys.contains(key.toLowerCase())) {
+          continue;
+        }
+        final formattedKey = key
+            .replaceAll('_', ' ')
+            .split(' ')
+            .where((w) => w.isNotEmpty)
+            .map((w) => '${w[0].toUpperCase()}${w.substring(1)}')
+            .join(' ');
+        rows.add(MapEntry(formattedKey, val));
+      }
+    }
+
+    if (product.location != null && product.location!.trim().isNotEmpty) {
+      rows.add(MapEntry('Origin / Location', product.location!.trim()));
+    }
+    rows.add(
+      MapEntry(
+        'Availability',
+        product.stock > 0 ? '${product.stock} in stock' : 'Order on request',
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.screenCanvas,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const Divider(height: 16, color: Color(0xFFE2E8F0)),
+            _buildSpecRow(rows[i].key, rows[i].value),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildSpecRow(String key, String value) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           key,
-          style: const TextStyle(fontSize: 13, color: AppColors.navy500, fontWeight: FontWeight.w500),
-        ),
-        Text(
-          value,
           style: const TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: AppColors.navy950,
+            color: AppColors.navy500,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppColors.navy950,
+            ),
           ),
         ),
       ],

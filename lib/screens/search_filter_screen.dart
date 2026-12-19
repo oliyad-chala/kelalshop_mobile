@@ -1,14 +1,24 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../constants/theme.dart';
+import '../models/category_model.dart';
 import '../models/product_model.dart';
 import '../services/supabase_service.dart';
 import '../widgets/product_card.dart';
+import '../widgets/state_views.dart';
 import 'product_detail_screen.dart';
 
 class SearchFilterScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
+  final String title;
+  final String? initialCategoryId;
 
-  const SearchFilterScreen({super.key, this.onNavigateTab});
+  const SearchFilterScreen({
+    super.key,
+    this.onNavigateTab,
+    this.title = 'Search & Filter',
+    this.initialCategoryId,
+  });
 
   @override
   State<SearchFilterScreen> createState() => _SearchFilterScreenState();
@@ -19,29 +29,25 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   String _searchQuery = '';
-  String? _selectedCategory;
+  String? _selectedCategoryId;
   bool _onlyVerified = false;
   bool _onlyPriceOnCall = false;
 
   late Future<List<ProductModel>> _productsFuture;
-
-  final List<Map<String, String>> _categories = [
-    {'name': 'All', 'slug': ''},
-    {'name': 'Electronics', 'slug': 'electronics'},
-    {'name': 'Fashion', 'slug': 'fashion'},
-    {'name': 'Beauty', 'slug': 'beauty'},
-    {'name': 'Home', 'slug': 'home-living'},
-    {'name': 'Cars', 'slug': 'vehicles'},
-  ];
+  late Future<List<CategoryModel>> _categoriesFuture;
+  Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
+    _selectedCategoryId = widget.initialCategoryId;
+    _categoriesFuture = _supabaseService.getCategories();
     _fetchProducts();
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -49,11 +55,17 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
   void _fetchProducts() {
     setState(() {
       _productsFuture = _supabaseService.getProducts(
-        categoryId: _selectedCategory != null && _selectedCategory!.isNotEmpty
-            ? _selectedCategory
-            : null,
+        categoryId: _selectedCategoryId,
         searchQuery: _searchQuery.isNotEmpty ? _searchQuery : null,
       );
+    });
+  }
+
+  void _onSearchChanged(String val) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      _searchQuery = val.trim();
+      _fetchProducts();
     });
   }
 
@@ -64,9 +76,9 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        title: const Text(
-          'Search & Filter',
-          style: TextStyle(
+        title: Text(
+          widget.title,
+          style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
             color: AppColors.navy950,
@@ -75,7 +87,6 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
       ),
       body: Column(
         children: [
-          // 1. Search Bar Container
           Container(
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -101,8 +112,10 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
                         border: InputBorder.none,
                         isDense: true,
                       ),
-                      onChanged: (val) {
-                        _searchQuery = val.trim();
+                      onChanged: _onSearchChanged,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) {
+                        _searchQuery = _searchController.text.trim();
                         _fetchProducts();
                       },
                     ),
@@ -121,54 +134,64 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
             ),
           ),
 
-          // 2. Category Chips Row
+          // Categories from Supabase (UUID filter)
           Container(
             color: Colors.white,
             padding: const EdgeInsets.only(bottom: 12),
-            child: SizedBox(
-              height: 36,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: _categories.length,
-                itemBuilder: (context, index) {
-                  final cat = _categories[index];
-                  final isSelected = (_selectedCategory == cat['slug']) ||
-                      (_selectedCategory == null && cat['slug'] == '');
+            child: FutureBuilder<List<CategoryModel>>(
+              future: _categoriesFuture,
+              builder: (context, snapshot) {
+                final cats = snapshot.data ?? [];
+                final chips = <Map<String, String?>>[
+                  {'name': 'All', 'id': null},
+                  ...cats.map((c) => {'name': c.name, 'id': c.id}),
+                ];
 
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _selectedCategory = cat['slug'] == '' ? null : cat['slug'];
-                      });
-                      _fetchProducts();
+                return SizedBox(
+                  height: 36,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: chips.length,
+                    itemBuilder: (context, index) {
+                      final cat = chips[index];
+                      final id = cat['id'];
+                      final isSelected = _selectedCategoryId == id;
+
+                      return GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _selectedCategoryId = id;
+                          });
+                          _fetchProducts();
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isSelected ? AppColors.primary50 : AppColors.screenCanvas,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: isSelected ? AppColors.primary500 : const Color(0xFFE2E8F0),
+                            ),
+                          ),
+                          child: Text(
+                            cat['name'] ?? '',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                              color: isSelected ? AppColors.primary600 : AppColors.navy900,
+                            ),
+                          ),
+                        ),
+                      );
                     },
-                    child: Container(
-                      margin: const EdgeInsets.only(right: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: isSelected ? AppColors.primary50 : AppColors.screenCanvas,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: isSelected ? AppColors.primary500 : const Color(0xFFE2E8F0),
-                        ),
-                      ),
-                      child: Text(
-                        cat['name']!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                          color: isSelected ? AppColors.primary600 : AppColors.navy900,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
           ),
 
-          // 3. Quick Filter Toggles (Verified Shopper & Price on Call)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: const BoxDecoration(
@@ -178,7 +201,7 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
             child: Row(
               children: [
                 FilterChip(
-                  label: const Text('🛡️ Verified Shoppers Only', style: TextStyle(fontSize: 11)),
+                  label: const Text('Verified Shoppers', style: TextStyle(fontSize: 11)),
                   selected: _onlyVerified,
                   selectedColor: AppColors.verifiedEmeraldBg,
                   labelStyle: TextStyle(
@@ -194,7 +217,7 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
                 ),
                 const SizedBox(width: 8),
                 FilterChip(
-                  label: const Text('📞 Price on Call', style: TextStyle(fontSize: 11)),
+                  label: const Text('Price on Call', style: TextStyle(fontSize: 11)),
                   selected: _onlyPriceOnCall,
                   selectedColor: AppColors.priceOnCallBg,
                   labelStyle: TextStyle(
@@ -212,13 +235,19 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
             ),
           ),
 
-          // 4. Results Grid
           Expanded(
             child: FutureBuilder<List<ProductModel>>(
               future: _productsFuture,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator(color: AppColors.primary500));
+                  return const ProductGridSkeleton(itemCount: 4);
+                }
+
+                if (snapshot.hasError) {
+                  return AppErrorState(
+                    message: snapshot.error.toString(),
+                    onRetry: _fetchProducts,
+                  );
                 }
 
                 var list = snapshot.data ?? [];
@@ -230,44 +259,21 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
                 }
 
                 if (list.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.search_off_rounded, size: 48, color: AppColors.navy500),
-                          const SizedBox(height: 12),
-                          const Text(
-                            'No items match your query or filters.',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.navy500,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          ElevatedButton(
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {
-                                _searchQuery = '';
-                                _selectedCategory = null;
-                                _onlyVerified = false;
-                                _onlyPriceOnCall = false;
-                              });
-                              _fetchProducts();
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary500,
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                            ),
-                            child: const Text('Reset All Filters'),
-                          ),
-                        ],
-                      ),
-                    ),
+                  return AppEmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: 'No matching products',
+                    message: 'Try a different search term or clear your filters.',
+                    actionLabel: 'Reset filters',
+                    onAction: () {
+                      _searchController.clear();
+                      setState(() {
+                        _searchQuery = '';
+                        _selectedCategoryId = null;
+                        _onlyVerified = false;
+                        _onlyPriceOnCall = false;
+                      });
+                      _fetchProducts();
+                    },
                   );
                 }
 

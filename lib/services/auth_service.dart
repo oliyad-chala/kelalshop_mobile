@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_model.dart';
+import '../utils/validators.dart';
 
 class AuthService {
   final SupabaseClient _client = Supabase.instance.client;
@@ -10,6 +11,7 @@ class AuthService {
 
   Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
 
+  /// Prefer `profiles.role` from the database over client metadata.
   Future<UserModel?> getCurrentUserProfile() async {
     final user = currentUser;
     if (user == null) return null;
@@ -17,7 +19,9 @@ class AuthService {
     try {
       final response = await _client
           .from('profiles')
-          .select('*')
+          .select(
+            'id, full_name, avatar_url, phone, location, role, trust_score, is_suspended',
+          )
           .eq('id', user.id)
           .maybeSingle();
 
@@ -28,18 +32,22 @@ class AuthService {
       debugPrint('Error loading profile: $e');
     }
 
+    // Fallback only when profile row is missing — never elevate to admin.
     return UserModel(
       id: user.id,
       email: user.email ?? '',
       fullName: user.userMetadata?['full_name'] ?? 'User',
-      role: user.userMetadata?['role'] ?? 'buyer',
+      phone: user.userMetadata?['phone']?.toString(),
+      role: Validators.sanitizeSignupRole(
+        user.userMetadata?['role']?.toString(),
+      ),
     );
   }
 
   Future<String?> signIn({required String email, required String password}) async {
     try {
       final response = await _client.auth.signInWithPassword(
-        email: email,
+        email: email.trim(),
         password: password,
       );
       if (response.user != null) return null;
@@ -49,7 +57,7 @@ class AuthService {
       return e.message;
     } catch (e) {
       debugPrint('Sign in unexpected error: $e');
-      return e.toString();
+      return 'Unable to sign in. Please try again.';
     }
   }
 
@@ -61,13 +69,16 @@ class AuthService {
     String role = 'buyer',
   }) async {
     try {
+      // Client may only request buyer or shopper; admin must be set server-side.
+      final safeRole = Validators.sanitizeSignupRole(role);
+
       final response = await _client.auth.signUp(
-        email: email,
+        email: email.trim(),
         password: password,
         data: {
-          'full_name': fullName,
-          'phone': phone,
-          'role': role,
+          'full_name': fullName.trim(),
+          'phone': phone?.trim(),
+          'role': safeRole,
         },
       );
       if (response.user != null) return null;
@@ -77,7 +88,7 @@ class AuthService {
       return e.message;
     } catch (e) {
       debugPrint('Sign up error: $e');
-      return e.toString();
+      return 'Unable to create account. Please try again.';
     }
   }
 

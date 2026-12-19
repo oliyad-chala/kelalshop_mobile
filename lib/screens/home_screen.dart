@@ -12,11 +12,13 @@ import '../widgets/hero_banner.dart';
 import '../widgets/product_card.dart';
 import '../widgets/floating_chat_btn.dart';
 import '../widgets/kelal_menu_drawer.dart';
+import '../widgets/state_views.dart';
 import 'product_detail_screen.dart';
 import 'cart_screen.dart';
 import 'auth/signup_screen.dart';
 import 'top_shoppers_screen.dart';
 import 'contact_us_screen.dart';
+import 'search_filter_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
@@ -30,10 +32,13 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final SupabaseService _supabaseService = SupabaseService();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final GlobalKey _discoverSectionKey = GlobalKey();
 
   late Future<List<ProductModel>> _productsFuture;
   late Future<List<CategoryModel>> _categoriesFuture;
   late Future<FlashDealModel?> _flashDealFuture;
+  /// Database category UUID (not slug) — matches products.category_id.
+  String? _selectedCategoryId;
   String? _selectedCategorySlug;
 
   Timer? _countdownTimer;
@@ -68,11 +73,19 @@ class _HomeScreenState extends State<HomeScreen> {
   void _refreshData() {
     setState(() {
       _productsFuture = _supabaseService.getProducts(
-        categoryId: _selectedCategorySlug,
+        categoryId: _selectedCategoryId,
       );
       _categoriesFuture = _supabaseService.getCategories();
       _flashDealFuture = _supabaseService.getActiveFlashDeal();
     });
+  }
+
+  void _selectCategory({String? id, String? slug}) {
+    setState(() {
+      _selectedCategoryId = id;
+      _selectedCategorySlug = slug;
+    });
+    _refreshData();
   }
 
   String _formatDuration(Duration d) {
@@ -165,12 +178,19 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       endDrawer: KelalMenuDrawer(
         onCategorySelect: (slug) {
-          setState(() => _selectedCategorySlug = slug);
-          _refreshData();
+          // Drawer still passes slug; resolve to UUID when categories load.
+          _categoriesFuture.then((cats) {
+            final match = cats.cast<CategoryModel?>().firstWhere(
+                  (c) => c?.slug == slug,
+                  orElse: () => null,
+                );
+            _selectCategory(id: match?.id, slug: slug);
+          }).catchError((_) {
+            _selectCategory(id: null, slug: slug);
+          });
         },
         onDiscoverProducts: () {
-          setState(() => _selectedCategorySlug = null);
-          _refreshData();
+          _selectCategory(id: null, slug: null);
         },
         onTopShoppers: () {
           Navigator.push(
@@ -203,21 +223,34 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   const SizedBox(height: 10),
 
-                  // 1. Category Pills Carousel (Horizontal Swipeable Row)
+                  // 1. Category Pills Carousel (uses DB category UUID for filtering)
                   FutureBuilder<List<CategoryModel>>(
                     future: _categoriesFuture,
                     builder: (context, snapshot) {
                       final serverCategories = snapshot.data ?? [];
                       final categoriesList = serverCategories.isNotEmpty
                           ? [
-                              {'name': 'All', 'slug': null, 'icon': Icons.apps_rounded},
+                              {
+                                'name': 'All',
+                                'id': null,
+                                'slug': null,
+                                'icon': Icons.apps_rounded,
+                              },
                               ...serverCategories.map((c) => {
                                     'name': c.name,
+                                    'id': c.id,
                                     'slug': c.slug,
                                     'icon': _getCategoryIcon(c.slug),
                                   }),
                             ]
-                          : defaultCategories;
+                          : defaultCategories
+                              .map((c) => {
+                                    'name': c['name'],
+                                    'id': null,
+                                    'slug': c['slug'],
+                                    'icon': c['icon'],
+                                  })
+                              .toList();
 
                       return SizedBox(
                         height: 44,
@@ -227,28 +260,36 @@ class _HomeScreenState extends State<HomeScreen> {
                           itemCount: categoriesList.length,
                           itemBuilder: (context, index) {
                             final item = categoriesList[index];
+                            final id = item['id'] as String?;
                             final slug = item['slug'] as String?;
                             final name = item['name'] as String;
                             final icon = item['icon'] as IconData;
-                            final isSelected = _selectedCategorySlug == slug;
+                            // "All" when both null; otherwise match UUID (preferred) or slug.
+                            final selected = (id == null && slug == null)
+                                ? (_selectedCategoryId == null &&
+                                    _selectedCategorySlug == null)
+                                : (id != null
+                                    ? _selectedCategoryId == id
+                                    : _selectedCategorySlug == slug);
 
                             return GestureDetector(
                               onTap: () {
-                                setState(() {
-                                  _selectedCategorySlug = isSelected ? null : slug;
-                                });
-                                _refreshData();
+                                if (selected) {
+                                  _selectCategory(id: null, slug: null);
+                                } else {
+                                  _selectCategory(id: id, slug: slug);
+                                }
                               },
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 200),
                                 margin: const EdgeInsets.only(right: 8),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                 decoration: BoxDecoration(
-                                  color: isSelected ? AppColors.primary50 : Colors.white,
+                                  color: selected ? AppColors.primary50 : Colors.white,
                                   borderRadius: BorderRadius.circular(999),
                                   border: Border.all(
-                                    color: isSelected ? AppColors.primary500 : const Color(0xFFF1F5F9),
-                                    width: isSelected ? 1.5 : 1.0,
+                                    color: selected ? AppColors.primary500 : const Color(0xFFF1F5F9),
+                                    width: selected ? 1.5 : 1.0,
                                   ),
                                   boxShadow: const [
                                     BoxShadow(
@@ -264,15 +305,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                     Icon(
                                       icon,
                                       size: 16,
-                                      color: isSelected ? AppColors.primary600 : AppColors.navy500,
+                                      color: selected ? AppColors.primary600 : AppColors.navy500,
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
                                       name,
                                       style: TextStyle(
                                         fontSize: 12,
-                                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                                        color: isSelected ? AppColors.primary600 : AppColors.navy900,
+                                        fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                                        color: selected ? AppColors.primary600 : AppColors.navy900,
                                       ),
                                     ),
                                   ],
@@ -400,13 +441,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   // 3. Hero Banner (Global Import & Importers CTA)
                   HeroBanner(
                     onDiscoverTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Browsing verified imported products'),
-                          duration: Duration(seconds: 1),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
+                      final ctx = _discoverSectionKey.currentContext;
+                      if (ctx != null) {
+                        Scrollable.ensureVisible(
+                          ctx,
+                          duration: const Duration(milliseconds: 400),
+                          curve: Curves.easeOutCubic,
+                        );
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const SearchFilterScreen(
+                              title: 'Discover Products',
+                            ),
+                          ),
+                        );
+                      }
                     },
                     onFindImporterTap: () {
                       Navigator.push(
@@ -420,6 +471,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   // 4. Discover Products Header
                   Padding(
+                    key: _discoverSectionKey,
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -448,16 +500,26 @@ class _HomeScreenState extends State<HomeScreen> {
                           ],
                         ),
                         InkWell(
+                          borderRadius: BorderRadius.circular(8),
                           onTap: () {
-                            setState(() => _selectedCategorySlug = null);
-                            _refreshData();
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const SearchFilterScreen(
+                                  title: 'Discover Products',
+                                ),
+                              ),
+                            );
                           },
-                          child: const Text(
-                            'View all →',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary600,
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                            child: Text(
+                              'View all →',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary600,
+                              ),
                             ),
                           ),
                         ),
@@ -467,60 +529,32 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const SizedBox(height: 12),
 
-                  // 5. Product Grid (2 Columns, Infinite Scroll)
+                  // 5. Product Grid (2 Columns)
                   FutureBuilder<List<ProductModel>>(
                     future: _productsFuture,
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const Padding(
-                          padding: EdgeInsets.all(40.0),
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.primary500,
-                            ),
-                          ),
+                        return const ProductGridSkeleton();
+                      }
+
+                      if (snapshot.hasError) {
+                        return AppErrorState(
+                          message: snapshot.error.toString(),
+                          onRetry: _refreshData,
                         );
                       }
 
                       final products = snapshot.data ?? [];
 
                       if (products.isEmpty) {
-                        return Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(40.0),
-                            child: Column(
-                              children: [
-                                const Icon(
-                                  Icons.search_off_rounded,
-                                  size: 48,
-                                  color: AppColors.navy500,
-                                ),
-                                const SizedBox(height: 12),
-                                const Text(
-                                  'No products found in this category.',
-                                  style: TextStyle(
-                                    color: AppColors.navy500,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                TextButton(
-                                  onPressed: () {
-                                    setState(() => _selectedCategorySlug = null);
-                                    _refreshData();
-                                  },
-                                  child: const Text(
-                                    'Clear Filters',
-                                    style: TextStyle(
-                                      color: AppColors.primary600,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                        return AppEmptyState(
+                          icon: Icons.search_off_rounded,
+                          title: 'No products found',
+                          message: _selectedCategoryId != null
+                              ? 'No products in this category yet. Try another filter.'
+                              : 'Approved products will appear here once available.',
+                          actionLabel: 'Clear filters',
+                          onAction: () => _selectCategory(id: null, slug: null),
                         );
                       }
 
@@ -572,11 +606,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// In-app Search Delegate
+// In-app Search Delegate with live search-as-you-type results
 class _ProductSearchDelegate extends SearchDelegate {
   final SupabaseService supabaseService;
 
   _ProductSearchDelegate(this.supabaseService);
+
+  @override
+  String get searchFieldLabel => 'Search products, brands, or shoppers...';
 
   @override
   List<Widget>? buildActions(BuildContext context) {
@@ -599,57 +636,208 @@ class _ProductSearchDelegate extends SearchDelegate {
 
   @override
   Widget buildResults(BuildContext context) {
-    return FutureBuilder<List<ProductModel>>(
-      future: supabaseService.getProducts(searchQuery: query),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(
-            child: CircularProgressIndicator(color: AppColors.primary500),
-          );
-        }
-
-        final results = snapshot.data ?? [];
-        if (results.isEmpty) {
-          return const Center(
-            child: Text(
-              'No matching products found.',
-              style: TextStyle(color: AppColors.navy500),
-            ),
-          );
-        }
-
-        return Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: GridView.builder(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              childAspectRatio: 0.60,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-            ),
-            itemCount: results.length,
-            itemBuilder: (context, index) {
-              final product = results[index];
-              return ProductCard(
-                product: product,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ProductDetailScreen(product: product),
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-        );
-      },
+    return _LiveSearchResultsView(
+      supabaseService: supabaseService,
+      query: query,
+      immediate: true,
+      onQuickSearch: (term) => query = term,
     );
   }
 
   @override
   Widget buildSuggestions(BuildContext context) {
-    return Container();
+    return _LiveSearchResultsView(
+      supabaseService: supabaseService,
+      query: query,
+      immediate: false,
+      onQuickSearch: (term) => query = term,
+    );
+  }
+}
+
+class _LiveSearchResultsView extends StatefulWidget {
+  final SupabaseService supabaseService;
+  final String query;
+  final bool immediate;
+  final ValueChanged<String> onQuickSearch;
+
+  const _LiveSearchResultsView({
+    required this.supabaseService,
+    required this.query,
+    required this.immediate,
+    required this.onQuickSearch,
+  });
+
+  @override
+  State<_LiveSearchResultsView> createState() => _LiveSearchResultsViewState();
+}
+
+class _LiveSearchResultsViewState extends State<_LiveSearchResultsView> {
+  static const List<String> _popularTerms = [
+    'Phone',
+    'Laptop',
+    'Bag',
+    'Shoes',
+    'Perfume',
+    'Chocolate',
+  ];
+
+  Timer? _debounce;
+  late Future<List<ProductModel>> _searchFuture;
+  String _pendingQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _pendingQuery = widget.query.trim();
+    _searchFuture = widget.supabaseService.getProducts(
+      searchQuery: _pendingQuery.isEmpty ? null : _pendingQuery,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _LiveSearchResultsView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextQuery = widget.query.trim();
+    if (nextQuery != _pendingQuery) {
+      _pendingQuery = nextQuery;
+      _debounce?.cancel();
+      if (widget.immediate || nextQuery.isEmpty) {
+        _runQuery(nextQuery);
+      } else {
+        _debounce = Timer(const Duration(milliseconds: 250), () {
+          if (mounted) {
+            _runQuery(nextQuery);
+          }
+        });
+      }
+    }
+  }
+
+  void _runQuery(String trimmedQuery) {
+    setState(() {
+      _pendingQuery = trimmedQuery;
+      _searchFuture = widget.supabaseService.getProducts(
+        searchQuery: trimmedQuery.isEmpty ? null : trimmedQuery,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = widget.query.trim();
+    return Container(
+      color: AppColors.screenCanvas,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (trimmed.isEmpty)
+            Container(
+              width: double.infinity,
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Popular Searches',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.navy500,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _popularTerms
+                        .map(
+                          (term) => ActionChip(
+                            label: Text(
+                              term,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.navy950,
+                              ),
+                            ),
+                            backgroundColor: AppColors.screenCanvas,
+                            side: const BorderSide(color: Color(0xFFE2E8F0)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            onPressed: () => widget.onQuickSearch(term),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: FutureBuilder<List<ProductModel>>(
+              future: _searchFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const SingleChildScrollView(
+                    padding: EdgeInsets.only(top: 16),
+                    child: ProductGridSkeleton(itemCount: 4),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  return AppErrorState(
+                    message: snapshot.error.toString(),
+                    onRetry: () => _runQuery(trimmed),
+                  );
+                }
+
+                final results = snapshot.data ?? [];
+                if (results.isEmpty) {
+                  return const AppEmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: 'No matching products',
+                    message: 'Try a different product name or keyword.',
+                  );
+                }
+
+                return GridView.builder(
+                  padding: const EdgeInsets.all(16.0),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    childAspectRatio: 0.60,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: results.length,
+                  itemBuilder: (context, index) {
+                    final product = results[index];
+                    return ProductCard(
+                      product: product,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                ProductDetailScreen(product: product),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

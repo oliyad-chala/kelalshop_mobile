@@ -16,9 +16,12 @@ class ProductModel {
   final List<String> images;
   final String? primaryImageUrl;
   final String? shopperName;
+  final String? shopperBusinessName;
   final String? shopperAvatarUrl;
   final int? shopperTrustScore;
   final String? shopperVerificationStatus;
+  final int? shopperTotalOrders;
+  final int? shopperDeliveryDays;
   final double rating;
   final DateTime createdAt;
 
@@ -38,16 +41,26 @@ class ProductModel {
     this.images = const [],
     this.primaryImageUrl,
     this.shopperName,
+    this.shopperBusinessName,
     this.shopperAvatarUrl,
     this.shopperTrustScore,
     this.shopperVerificationStatus,
+    this.shopperTotalOrders,
+    this.shopperDeliveryDays,
     this.rating = 0.0,
     required this.createdAt,
   });
 
-  bool get isPriceOnCall => price <= 0;
+  bool get isPriceOnCall =>
+      price <= 0 || attributes?['price_type']?.toString() == 'on_call';
 
-  double get originalPrice => price > 0 ? (price * 1.15) : 0.0;
+  double get originalPrice {
+    final raw = attributes?['original_price'];
+    if (raw is num && raw.toDouble() > price) {
+      return raw.toDouble();
+    }
+    return 0.0;
+  }
 
   String get formattedPrice {
     if (isPriceOnCall) {
@@ -57,20 +70,35 @@ class ProductModel {
     return 'Br ${formatter.format(price.toInt())}';
   }
 
-  bool get isVerifiedShopper =>
-      shopperVerificationStatus == 'verified' || (shopperTrustScore ?? 0) >= 0;
+  bool get isVerifiedShopper => shopperVerificationStatus == 'verified';
+
+  static Map<String, dynamic>? _asMap(dynamic value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is List && value.isNotEmpty && value.first is Map) {
+      return Map<String, dynamic>.from(value.first as Map);
+    }
+    return null;
+  }
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
-    final imagesList = (json['product_images'] as List<dynamic>?)
-            ?.map((img) => img['url'] as String)
-            .toList() ??
-        [];
-    final primaryImg = (json['product_images'] as List<dynamic>?)
-        ?.firstWhere((img) => img['is_primary'] == true, orElse: () => null)?['url'];
+    final rawImages = json['product_images'] as List<dynamic>? ?? [];
+    final imagesList = rawImages
+        .map((img) => (img is Map ? img['url'] : null)?.toString())
+        .whereType<String>()
+        .where((url) => url.isNotEmpty)
+        .toList();
 
-    final profile = json['profiles'] as Map<String, dynamic>?;
-    final shopperProfile = profile?['shopper_profiles'] as Map<String, dynamic>? ??
-        json['shopper_profiles'] as Map<String, dynamic>?;
+    String? primaryImg;
+    for (final img in rawImages) {
+      if (img is Map && img['is_primary'] == true && img['url'] != null) {
+        primaryImg = img['url'].toString();
+        break;
+      }
+    }
+
+    final profile = _asMap(json['profiles']);
+    final shopperProfile = _asMap(profile?['shopper_profiles']) ??
+        _asMap(json['shopper_profiles']);
 
     return ProductModel(
       id: json['id'] ?? '',
@@ -87,10 +115,15 @@ class ProductModel {
       attributes: json['attributes'] as Map<String, dynamic>?,
       images: imagesList,
       primaryImageUrl: primaryImg ?? (imagesList.isNotEmpty ? imagesList.first : null),
-      shopperName: profile?['full_name'] ?? 'Verified Shopper',
+      shopperName: profile?['full_name'] ?? 'Shopper',
+      shopperBusinessName: shopperProfile?['business_name']?.toString(),
       shopperAvatarUrl: profile?['avatar_url'],
       shopperTrustScore: profile?['trust_score'] ?? 0,
-      shopperVerificationStatus: shopperProfile?['verification_status'] ?? 'verified',
+      shopperVerificationStatus:
+          shopperProfile?['verification_status']?.toString(),
+      shopperTotalOrders: (shopperProfile?['total_orders'] as num?)?.toInt(),
+      shopperDeliveryDays:
+          (shopperProfile?['delivery_time_days'] as num?)?.toInt(),
       rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
       createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
     );

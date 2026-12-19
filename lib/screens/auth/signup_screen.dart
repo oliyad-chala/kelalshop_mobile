@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../constants/theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../utils/validators.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/password_strength_meter.dart';
 import '../../widgets/role_selector_card.dart';
@@ -160,7 +161,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           borderSide: const BorderSide(color: AppColors.slate200),
                         ),
                       ),
-                      validator: (v) => (v == null || v.length < 9) ? 'Enter a valid phone number' : null,
+                      validator: Validators.phone,
                     ),
                     const SizedBox(height: 14),
 
@@ -177,7 +178,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           borderSide: const BorderSide(color: AppColors.slate200),
                         ),
                       ),
-                      validator: (v) => (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
+                      validator: Validators.email,
                     ),
                     const SizedBox(height: 14),
 
@@ -199,7 +200,7 @@ class _SignupScreenState extends State<SignupScreen> {
                           onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                         ),
                       ),
-                      validator: (v) => (v == null || v.length < 8) ? 'Minimum 8 characters required' : null,
+                      validator: Validators.password,
                     ),
                     PasswordStrengthMeter(password: _passwordController.text),
                     const SizedBox(height: 14),

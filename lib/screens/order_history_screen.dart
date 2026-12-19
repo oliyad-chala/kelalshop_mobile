@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../constants/theme.dart';
 import '../models/order_model.dart';
 import '../services/supabase_service.dart';
+import '../widgets/state_views.dart';
 
 class OrderHistoryScreen extends StatefulWidget {
   const OrderHistoryScreen({super.key});
@@ -132,8 +133,13 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 future: _ordersFuture,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(
-                      child: CircularProgressIndicator(color: AppColors.amber500),
+                    return const InlineLoading(label: 'Loading orders…');
+                  }
+
+                  if (snapshot.hasError) {
+                    return AppErrorState(
+                      message: snapshot.error.toString(),
+                      onRetry: _refresh,
                     );
                   }
 

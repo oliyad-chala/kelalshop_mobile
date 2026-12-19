@@ -6,12 +6,15 @@ import '../providers/auth_provider.dart';
 import '../widgets/app_header.dart';
 import '../widgets/kelal_menu_drawer.dart';
 import '../widgets/floating_chat_btn.dart';
+import '../widgets/state_views.dart';
 import 'cart_screen.dart';
 import 'auth/signup_screen.dart';
 import 'contact_us_screen.dart';
 
 class TopShoppersScreen extends StatefulWidget {
-  const TopShoppersScreen({super.key});
+  final Function(int)? onNavigateTab;
+
+  const TopShoppersScreen({super.key, this.onNavigateTab});
 
   @override
   State<TopShoppersScreen> createState() => _TopShoppersScreenState();
@@ -106,7 +109,13 @@ class _TopShoppersScreenState extends State<TopShoppersScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         InkWell(
-                          onTap: () => Navigator.pop(context),
+                          onTap: () {
+                            if (Navigator.canPop(context)) {
+                              Navigator.pop(context);
+                            } else {
+                              widget.onNavigateTab?.call(0);
+                            }
+                          },
                           child: const Row(
                             children: [
                               Icon(Icons.auto_awesome, color: Color(0xFFFDBA74), size: 14),
@@ -222,21 +231,23 @@ class _TopShoppersScreenState extends State<TopShoppersScreen> {
                       future: _shoppersFuture,
                       builder: (context, snapshot) {
                         if (snapshot.connectionState == ConnectionState.waiting) {
-                          return const Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(32.0),
-                              child: CircularProgressIndicator(color: Color(0xFFEAA335)),
-                            ),
+                          return const InlineLoading(label: 'Loading shoppers…');
+                        }
+
+                        if (snapshot.hasError) {
+                          return AppErrorState(
+                            message: snapshot.error.toString(),
+                            onRetry: _refreshShoppers,
                           );
                         }
 
                         final shoppers = snapshot.data ?? [];
                         if (shoppers.isEmpty) {
-                          return const Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(32.0),
-                              child: Text('No verified shoppers found'),
-                            ),
+                          return const AppEmptyState(
+                            icon: Icons.storefront_outlined,
+                            title: 'No top shoppers yet',
+                            message:
+                                'Verified importers marked as top shoppers will appear here.',
                           );
                         }
 
